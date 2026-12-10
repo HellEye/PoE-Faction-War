@@ -33,6 +33,16 @@ export const Castle = __t.object("Castle", {
 });
 export type Castle = __Infer<typeof Castle>;
 
+export const CastleEvent = __t.object("CastleEvent", {
+  id: __t.u64(),
+  castleId: __t.u32(),
+  oldFaction: __t.option(__t.u8()),
+  newFaction: __t.option(__t.u8()),
+  at: __t.timestamp(),
+  reason: __t.string(),
+});
+export type CastleEvent = __Infer<typeof CastleEvent>;
+
 export const CastleInput = __t.object("CastleInput", {
   id: __t.u32(),
   name: __t.string(),
@@ -55,6 +65,21 @@ export const CastleState = __t.object("CastleState", {
 });
 export type CastleState = __Infer<typeof CastleState>;
 
+export const ConsensusConfig = __t.object("ConsensusConfig", {
+  id: __t.u8(),
+  quorum: __t.u32(),
+  ttlHours: __t.u32(),
+  marginRatio: __t.f64(),
+  guestWeight: __t.f64(),
+});
+export type ConsensusConfig = __Infer<typeof ConsensusConfig>;
+
+export const ConsensusTickTimer = __t.object("ConsensusTickTimer", {
+  scheduledId: __t.u64(),
+  scheduledAt: __t.scheduleAt(),
+});
+export type ConsensusTickTimer = __Infer<typeof ConsensusTickTimer>;
+
 export const Faction = __t.object("Faction", {
   id: __t.u8(),
   name: __t.string(),
@@ -65,8 +90,20 @@ export type Faction = __Infer<typeof Faction>;
 export const MyAdmin = __t.object("MyAdmin", {});
 export type MyAdmin = __Infer<typeof MyAdmin>;
 
+export const MyReports = __t.object("MyReports", {});
+export type MyReports = __Infer<typeof MyReports>;
+
 export const MyUser = __t.object("MyUser", {});
 export type MyUser = __Infer<typeof MyUser>;
+
+export const Report = __t.object("Report", {
+  id: __t.u64(),
+  castleId: __t.u32(),
+  reporter: __t.identity(),
+  claimedFaction: __t.u8(),
+  createdAt: __t.timestamp(),
+});
+export type Report = __Infer<typeof Report>;
 
 export const UserIdentity = __t.object("UserIdentity", {
   id: __t.u64(),

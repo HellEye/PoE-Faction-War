@@ -9,12 +9,16 @@ import { type Infer as __Infer } from "spacetimedb";
 import AdminCreateUserReducer from "../admin_create_user_reducer";
 import DevSignInReducer from "../dev_sign_in_reducer";
 import DevSignOutReducer from "../dev_sign_out_reducer";
+import RetractReportReducer from "../retract_report_reducer";
 import SetCastleOwnerReducer from "../set_castle_owner_reducer";
+import SubmitReportReducer from "../submit_report_reducer";
 import UpsertCastlesReducer from "../upsert_castles_reducer";
 
 export type AdminCreateUserParams = __Infer<typeof AdminCreateUserReducer>;
 export type DevSignInParams = __Infer<typeof DevSignInReducer>;
 export type DevSignOutParams = __Infer<typeof DevSignOutReducer>;
+export type RetractReportParams = __Infer<typeof RetractReportReducer>;
 export type SetCastleOwnerParams = __Infer<typeof SetCastleOwnerReducer>;
+export type SubmitReportParams = __Infer<typeof SubmitReportReducer>;
 export type UpsertCastlesParams = __Infer<typeof UpsertCastlesReducer>;
 

@@ -1,0 +1,9 @@
+{
+  "files.exclude": {
+    "**/.jj": true,
+    "dist": true,
+    "node_modules": true,
+    ".tanstack/tmp": true,
+    ".tanstack": true
+  }
+}

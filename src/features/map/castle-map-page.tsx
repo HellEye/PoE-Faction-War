@@ -8,6 +8,7 @@ import { ThemeToggle } from '../../components/theme-toggle';
 import { UserMenu } from '../auth/user-menu';
 import { getFactionIcon } from '../../lib/factions';
 import { CastleMap, type MapLayer, type MapMarker } from './castle-map';
+import { CastleReport } from './castle-report';
 import { landscapeBounds, resolveLandscape } from './landscape';
 import {
   computeInfluenceRegions,
@@ -118,6 +119,8 @@ export function CastleMapPage() {
   const selectedState = selectedId !== null ? stateById.get(selectedId) : undefined;
   const selectedOwner =
     selectedState?.ownerFaction !== undefined ? factionById.get(selectedState.ownerFaction) : undefined;
+  const selectedPendingFaction =
+    selectedState?.pendingFaction !== undefined ? factionById.get(selectedState.pendingFaction) : undefined;
 
   const ready = castlesReady && factionsReady;
 
@@ -129,6 +132,7 @@ export function CastleMapPage() {
           <nav className="flex gap-4 text-sm">
             <Link to="/" className="font-medium">Map</Link>
             <Link to="/castles" className="text-muted-foreground hover:text-foreground">Castles</Link>
+            <Link to="/activity" className="text-muted-foreground hover:text-foreground">Activity</Link>
           </nav>
         </div>
         <div className="flex items-center gap-3">
@@ -197,6 +201,14 @@ export function CastleMapPage() {
                 </dl>
               ) : (
                 <p className="text-muted-foreground">Select a castle on the map.</p>
+              )}
+              {selectedCastle && (
+                <CastleReport
+                  castleId={selectedCastle.id}
+                  factions={factions}
+                  pendingFaction={selectedPendingFaction}
+                  pendingProgress={selectedState?.pendingProgress ?? 0}
+                />
               )}
             </section>
 

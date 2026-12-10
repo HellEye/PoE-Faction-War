@@ -45,6 +45,7 @@ function CastleList() {
           <nav className="flex gap-4 text-sm">
             <Link to="/" className="text-muted-foreground hover:text-foreground">Map</Link>
             <Link to="/castles" className="font-medium">Castles</Link>
+            <Link to="/activity" className="text-muted-foreground hover:text-foreground">Activity</Link>
           </nav>
         </div>
         <div className="flex items-center gap-3">

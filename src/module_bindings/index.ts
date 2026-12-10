@@ -37,7 +37,9 @@ import {
 import AdminCreateUserReducer from "./admin_create_user_reducer";
 import DevSignInReducer from "./dev_sign_in_reducer";
 import DevSignOutReducer from "./dev_sign_out_reducer";
+import RetractReportReducer from "./retract_report_reducer";
 import SetCastleOwnerReducer from "./set_castle_owner_reducer";
+import SubmitReportReducer from "./submit_report_reducer";
 import UpsertCastlesReducer from "./upsert_castles_reducer";
 
 // Import all procedure arg schemas
@@ -45,9 +47,12 @@ import UpsertCastlesReducer from "./upsert_castles_reducer";
 // Import all table schema definitions
 import AppUserRow from "./app_user_table";
 import CastleRow from "./castle_table";
+import CastleEventRow from "./castle_event_table";
 import CastleStateRow from "./castle_state_table";
+import ConsensusConfigRow from "./consensus_config_table";
 import FactionRow from "./faction_table";
 import MyAdminRow from "./my_admin_table";
+import MyReportsRow from "./my_reports_table";
 import MyUserRow from "./my_user_table";
 
 /** Type-only namespace exports for generated type groups. */
@@ -76,6 +81,17 @@ const tablesSchema = __schema({
       { name: 'castle_id_key', constraint: 'unique', columns: ['id'] },
     ],
   }, CastleRow),
+  castleEvent: __table({
+    name: 'castle_event',
+    indexes: [
+      { accessor: 'id', name: 'castle_event_id_idx_btree', algorithm: 'btree', columns: [
+        'id',
+      ] },
+    ],
+    constraints: [
+      { name: 'castle_event_id_key', constraint: 'unique', columns: ['id'] },
+    ],
+  }, CastleEventRow),
   castleState: __table({
     name: 'castle_state',
     indexes: [
@@ -87,6 +103,17 @@ const tablesSchema = __schema({
       { name: 'castle_state_castle_id_key', constraint: 'unique', columns: ['castleId'] },
     ],
   }, CastleStateRow),
+  consensusConfig: __table({
+    name: 'consensus_config',
+    indexes: [
+      { accessor: 'id', name: 'consensus_config_id_idx_btree', algorithm: 'btree', columns: [
+        'id',
+      ] },
+    ],
+    constraints: [
+      { name: 'consensus_config_id_key', constraint: 'unique', columns: ['id'] },
+    ],
+  }, ConsensusConfigRow),
   faction: __table({
     name: 'faction',
     indexes: [
@@ -105,6 +132,13 @@ const tablesSchema = __schema({
     constraints: [
     ],
   }, MyAdminRow),
+  myReports: __table({
+    name: 'my_reports',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, MyReportsRow),
   myUser: __table({
     name: 'my_user',
     indexes: [
@@ -119,7 +153,9 @@ const reducersSchema = __reducers(
   __reducerSchema("admin_create_user", AdminCreateUserReducer),
   __reducerSchema("dev_sign_in", DevSignInReducer),
   __reducerSchema("dev_sign_out", DevSignOutReducer),
+  __reducerSchema("retract_report", RetractReportReducer),
   __reducerSchema("set_castle_owner", SetCastleOwnerReducer),
+  __reducerSchema("submit_report", SubmitReportReducer),
   __reducerSchema("upsert_castles", UpsertCastlesReducer),
 );
 
