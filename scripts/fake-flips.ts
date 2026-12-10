@@ -1,6 +1,6 @@
 // Usage: node --experimental-strip-types scripts/fake-flips.ts <database> [--server <name>] [--count <n>] [--seed <n>]
 // Randomly reassigns castle ownership and confidence via the admin-only
-// set_castle_owner reducer, so map borders can be checked visually.
+// admin_set_castle_owner reducer, so map borders can be checked visually.
 import { execFileSync } from 'node:child_process';
 
 const CASTLE_COUNT = 100;
@@ -52,8 +52,8 @@ for (let i = 0; i < count; i++) {
 
   execFileSync(
     'spacetime',
-    ['call', '--no-config', ...serverArgs, database, 'set_castle_owner',
-      String(castleId), option, JSON.stringify(confidence)],
+    ['call', '--no-config', ...serverArgs, database, 'admin_set_castle_owner',
+      String(castleId), option, JSON.stringify(confidence), 'false'],
     { stdio: ['ignore', 'ignore', 'inherit'] }
   );
   console.log(`castle ${castleId} -> ${owner ?? 'unknown'} (${confidence})`);

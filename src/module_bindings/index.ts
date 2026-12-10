@@ -35,10 +35,21 @@ import {
 
 // Import all reducer arg schemas
 import AdminCreateUserReducer from "./admin_create_user_reducer";
+import AdminDeleteCastleMapReducer from "./admin_delete_castle_map_reducer";
+import AdminLoginReducer from "./admin_login_reducer";
+import AdminLogoutReducer from "./admin_logout_reducer";
+import AdminRevertCastleReducer from "./admin_revert_castle_reducer";
+import AdminSetCastleInfoReducer from "./admin_set_castle_info_reducer";
+import AdminSetCastleOwnerReducer from "./admin_set_castle_owner_reducer";
+import AdminSetTierWeightReducer from "./admin_set_tier_weight_reducer";
+import AdminSetUserBannedReducer from "./admin_set_user_banned_reducer";
+import AdminSetUserTrustReducer from "./admin_set_user_trust_reducer";
+import AdminUpdateCastleReducer from "./admin_update_castle_reducer";
+import AdminUpdateConfigReducer from "./admin_update_config_reducer";
+import AdminUpsertCastleMapReducer from "./admin_upsert_castle_map_reducer";
 import DevSignInReducer from "./dev_sign_in_reducer";
 import DevSignOutReducer from "./dev_sign_out_reducer";
 import RetractReportReducer from "./retract_report_reducer";
-import SetCastleOwnerReducer from "./set_castle_owner_reducer";
 import SubmitReportReducer from "./submit_report_reducer";
 import UpsertCastlesReducer from "./upsert_castles_reducer";
 
@@ -46,14 +57,18 @@ import UpsertCastlesReducer from "./upsert_castles_reducer";
 
 // Import all table schema definitions
 import AppUserRow from "./app_user_table";
+import AuditLogRow from "./audit_log_table";
 import CastleRow from "./castle_table";
 import CastleEventRow from "./castle_event_table";
+import CastleInfoRow from "./castle_info_table";
+import CastleMapRow from "./castle_map_table";
 import CastleStateRow from "./castle_state_table";
 import ConsensusConfigRow from "./consensus_config_table";
 import FactionRow from "./faction_table";
 import MyAdminRow from "./my_admin_table";
 import MyReportsRow from "./my_reports_table";
 import MyUserRow from "./my_user_table";
+import TrustTierWeightRow from "./trust_tier_weight_table";
 
 /** Type-only namespace exports for generated type groups. */
 
@@ -70,6 +85,17 @@ const tablesSchema = __schema({
       { name: 'app_user_id_key', constraint: 'unique', columns: ['id'] },
     ],
   }, AppUserRow),
+  auditLog: __table({
+    name: 'audit_log',
+    indexes: [
+      { accessor: 'id', name: 'audit_log_id_idx_btree', algorithm: 'btree', columns: [
+        'id',
+      ] },
+    ],
+    constraints: [
+      { name: 'audit_log_id_key', constraint: 'unique', columns: ['id'] },
+    ],
+  }, AuditLogRow),
   castle: __table({
     name: 'castle',
     indexes: [
@@ -84,6 +110,9 @@ const tablesSchema = __schema({
   castleEvent: __table({
     name: 'castle_event',
     indexes: [
+      { accessor: 'byCastle', name: 'castle_event_castle_id_idx_btree', algorithm: 'btree', columns: [
+        'castleId',
+      ] },
       { accessor: 'id', name: 'castle_event_id_idx_btree', algorithm: 'btree', columns: [
         'id',
       ] },
@@ -92,6 +121,31 @@ const tablesSchema = __schema({
       { name: 'castle_event_id_key', constraint: 'unique', columns: ['id'] },
     ],
   }, CastleEventRow),
+  castleInfo: __table({
+    name: 'castle_info',
+    indexes: [
+      { accessor: 'castleId', name: 'castle_info_castle_id_idx_btree', algorithm: 'btree', columns: [
+        'castleId',
+      ] },
+    ],
+    constraints: [
+      { name: 'castle_info_castle_id_key', constraint: 'unique', columns: ['castleId'] },
+    ],
+  }, CastleInfoRow),
+  castleMap: __table({
+    name: 'castle_map',
+    indexes: [
+      { accessor: 'byCastle', name: 'castle_map_castle_id_idx_btree', algorithm: 'btree', columns: [
+        'castleId',
+      ] },
+      { accessor: 'id', name: 'castle_map_id_idx_btree', algorithm: 'btree', columns: [
+        'id',
+      ] },
+    ],
+    constraints: [
+      { name: 'castle_map_id_key', constraint: 'unique', columns: ['id'] },
+    ],
+  }, CastleMapRow),
   castleState: __table({
     name: 'castle_state',
     indexes: [
@@ -125,6 +179,17 @@ const tablesSchema = __schema({
       { name: 'faction_id_key', constraint: 'unique', columns: ['id'] },
     ],
   }, FactionRow),
+  trustTierWeight: __table({
+    name: 'trust_tier_weight',
+    indexes: [
+      { accessor: 'tier', name: 'trust_tier_weight_tier_idx_btree', algorithm: 'btree', columns: [
+        'tier',
+      ] },
+    ],
+    constraints: [
+      { name: 'trust_tier_weight_tier_key', constraint: 'unique', columns: ['tier'] },
+    ],
+  }, TrustTierWeightRow),
   myAdmin: __table({
     name: 'my_admin',
     indexes: [
@@ -151,10 +216,21 @@ const tablesSchema = __schema({
 /** The schema information for all reducers in this module. This is defined the same way as the reducers would have been defined in the server, except the body of the reducer is omitted in code generation. */
 const reducersSchema = __reducers(
   __reducerSchema("admin_create_user", AdminCreateUserReducer),
+  __reducerSchema("admin_delete_castle_map", AdminDeleteCastleMapReducer),
+  __reducerSchema("admin_login", AdminLoginReducer),
+  __reducerSchema("admin_logout", AdminLogoutReducer),
+  __reducerSchema("admin_revert_castle", AdminRevertCastleReducer),
+  __reducerSchema("admin_set_castle_info", AdminSetCastleInfoReducer),
+  __reducerSchema("admin_set_castle_owner", AdminSetCastleOwnerReducer),
+  __reducerSchema("admin_set_tier_weight", AdminSetTierWeightReducer),
+  __reducerSchema("admin_set_user_banned", AdminSetUserBannedReducer),
+  __reducerSchema("admin_set_user_trust", AdminSetUserTrustReducer),
+  __reducerSchema("admin_update_castle", AdminUpdateCastleReducer),
+  __reducerSchema("admin_update_config", AdminUpdateConfigReducer),
+  __reducerSchema("admin_upsert_castle_map", AdminUpsertCastleMapReducer),
   __reducerSchema("dev_sign_in", DevSignInReducer),
   __reducerSchema("dev_sign_out", DevSignOutReducer),
   __reducerSchema("retract_report", RetractReportReducer),
-  __reducerSchema("set_castle_owner", SetCastleOwnerReducer),
   __reducerSchema("submit_report", SubmitReportReducer),
   __reducerSchema("upsert_castles", UpsertCastlesReducer),
 );

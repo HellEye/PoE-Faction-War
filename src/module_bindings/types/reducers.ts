@@ -7,18 +7,40 @@ import { type Infer as __Infer } from "spacetimedb";
 
 // Import all reducer arg schemas
 import AdminCreateUserReducer from "../admin_create_user_reducer";
+import AdminDeleteCastleMapReducer from "../admin_delete_castle_map_reducer";
+import AdminLoginReducer from "../admin_login_reducer";
+import AdminLogoutReducer from "../admin_logout_reducer";
+import AdminRevertCastleReducer from "../admin_revert_castle_reducer";
+import AdminSetCastleInfoReducer from "../admin_set_castle_info_reducer";
+import AdminSetCastleOwnerReducer from "../admin_set_castle_owner_reducer";
+import AdminSetTierWeightReducer from "../admin_set_tier_weight_reducer";
+import AdminSetUserBannedReducer from "../admin_set_user_banned_reducer";
+import AdminSetUserTrustReducer from "../admin_set_user_trust_reducer";
+import AdminUpdateCastleReducer from "../admin_update_castle_reducer";
+import AdminUpdateConfigReducer from "../admin_update_config_reducer";
+import AdminUpsertCastleMapReducer from "../admin_upsert_castle_map_reducer";
 import DevSignInReducer from "../dev_sign_in_reducer";
 import DevSignOutReducer from "../dev_sign_out_reducer";
 import RetractReportReducer from "../retract_report_reducer";
-import SetCastleOwnerReducer from "../set_castle_owner_reducer";
 import SubmitReportReducer from "../submit_report_reducer";
 import UpsertCastlesReducer from "../upsert_castles_reducer";
 
 export type AdminCreateUserParams = __Infer<typeof AdminCreateUserReducer>;
+export type AdminDeleteCastleMapParams = __Infer<typeof AdminDeleteCastleMapReducer>;
+export type AdminLoginParams = __Infer<typeof AdminLoginReducer>;
+export type AdminLogoutParams = __Infer<typeof AdminLogoutReducer>;
+export type AdminRevertCastleParams = __Infer<typeof AdminRevertCastleReducer>;
+export type AdminSetCastleInfoParams = __Infer<typeof AdminSetCastleInfoReducer>;
+export type AdminSetCastleOwnerParams = __Infer<typeof AdminSetCastleOwnerReducer>;
+export type AdminSetTierWeightParams = __Infer<typeof AdminSetTierWeightReducer>;
+export type AdminSetUserBannedParams = __Infer<typeof AdminSetUserBannedReducer>;
+export type AdminSetUserTrustParams = __Infer<typeof AdminSetUserTrustReducer>;
+export type AdminUpdateCastleParams = __Infer<typeof AdminUpdateCastleReducer>;
+export type AdminUpdateConfigParams = __Infer<typeof AdminUpdateConfigReducer>;
+export type AdminUpsertCastleMapParams = __Infer<typeof AdminUpsertCastleMapReducer>;
 export type DevSignInParams = __Infer<typeof DevSignInReducer>;
 export type DevSignOutParams = __Infer<typeof DevSignOutReducer>;
 export type RetractReportParams = __Infer<typeof RetractReportReducer>;
-export type SetCastleOwnerParams = __Infer<typeof SetCastleOwnerReducer>;
 export type SubmitReportParams = __Infer<typeof SubmitReportReducer>;
 export type UpsertCastlesParams = __Infer<typeof UpsertCastlesReducer>;
 

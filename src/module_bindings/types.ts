@@ -20,8 +20,21 @@ export const AppUser = __t.object("AppUser", {
   id: __t.u64(),
   displayName: __t.string(),
   createdAt: __t.timestamp(),
+  trustTier: __t.string(),
+  trustOverride: __t.option(__t.f64()),
+  banned: __t.bool(),
 });
 export type AppUser = __Infer<typeof AppUser>;
+
+export const AuditLog = __t.object("AuditLog", {
+  id: __t.u64(),
+  at: __t.timestamp(),
+  actor: __t.identity(),
+  action: __t.string(),
+  target: __t.string(),
+  summary: __t.string(),
+});
+export type AuditLog = __Infer<typeof AuditLog>;
 
 export const Castle = __t.object("Castle", {
   id: __t.u32(),
@@ -43,6 +56,12 @@ export const CastleEvent = __t.object("CastleEvent", {
 });
 export type CastleEvent = __Infer<typeof CastleEvent>;
 
+export const CastleInfo = __t.object("CastleInfo", {
+  castleId: __t.u32(),
+  info: __t.string(),
+});
+export type CastleInfo = __Infer<typeof CastleInfo>;
+
 export const CastleInput = __t.object("CastleInput", {
   id: __t.u32(),
   name: __t.string(),
@@ -51,6 +70,16 @@ export const CastleInput = __t.object("CastleInput", {
   notes: __t.string(),
 });
 export type CastleInput = __Infer<typeof CastleInput>;
+
+export const CastleMap = __t.object("CastleMap", {
+  id: __t.u64(),
+  castleId: __t.u32(),
+  name: __t.string(),
+  bonusText: __t.string(),
+  tags: __t.array(__t.string()),
+  sort: __t.u32(),
+});
+export type CastleMap = __Infer<typeof CastleMap>;
 
 export const CastleState = __t.object("CastleState", {
   castleId: __t.u32(),
@@ -70,7 +99,7 @@ export const ConsensusConfig = __t.object("ConsensusConfig", {
   quorum: __t.u32(),
   ttlHours: __t.u32(),
   marginRatio: __t.f64(),
-  guestWeight: __t.f64(),
+  maxVoteShare: __t.f64(),
 });
 export type ConsensusConfig = __Infer<typeof ConsensusConfig>;
 
@@ -104,6 +133,12 @@ export const Report = __t.object("Report", {
   createdAt: __t.timestamp(),
 });
 export type Report = __Infer<typeof Report>;
+
+export const TrustTierWeight = __t.object("TrustTierWeight", {
+  tier: __t.string(),
+  weight: __t.f64(),
+});
+export type TrustTierWeight = __Infer<typeof TrustTierWeight>;
 
 export const UserIdentity = __t.object("UserIdentity", {
   id: __t.u64(),

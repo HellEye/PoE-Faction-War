@@ -15,5 +15,5 @@ export default __t.row({
   quorum: __t.u32(),
   ttlHours: __t.u32().name("ttl_hours"),
   marginRatio: __t.f64().name("margin_ratio"),
-  guestWeight: __t.f64().name("guest_weight"),
+  maxVoteShare: __t.f64().name("max_vote_share"),
 });

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { decide, type Vote } from './consensus.ts';
+import { decide, voteWeight, type Vote } from './consensus.ts';
 
 const rules = { quorum: 3, marginRatio: 1.5 };
 const GUEST = 0.25;
@@ -70,4 +70,15 @@ test('a weak runner-up does not mark the castle contested', () => {
 
 test('zero-weight votes are ignored', () => {
   assert.equal(decide(1, votes(2, 10, 0), rules).kind, 'hold');
+});
+
+test('a single voter is capped at maxVoteShare of quorum', () => {
+  // Creator-tier weight (5) against quorum 3 with a 0.5 share: capped at 1.5.
+  assert.equal(voteWeight(5, 0.5, 3), 1.5);
+  assert.equal(decide(1, [{ faction: 2, weight: voteWeight(5, 0.5, 3) }], rules).kind, 'hold');
+});
+
+test('voter weights below the cap are kept and banned (0) weight stays 0', () => {
+  assert.equal(voteWeight(0.25, 0.5, 3), 0.25);
+  assert.equal(voteWeight(0, 0.5, 3), 0);
 });

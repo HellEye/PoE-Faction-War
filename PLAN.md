@@ -123,6 +123,8 @@ Flow:
 
 **Dev stub:** An env flag (`AUTH_MODE=dev`) allows picking a fake user on a dev login page. Build this first. It unblocks everything and enables multi-user testing.
 
+**Admin password (temporary):** Until OAuth lands, `adminLogin` checks a hardcoded password (`ADMIN_PASSWORD` in `spacetimedb/src/index.ts`, marked `TODO(auth)`). Remove it when OAuth is in place. Once OAuth exists, admin rights are granted manually to specific users.
+
 Phase 1.5 (until GGG enables app applications) - Discord, Twitch, steam OAuth as a temporary identity provider. Keep the identity table keyed by `(provider, subject)`.
 
 ## 8. Frontend architecture
@@ -176,7 +178,7 @@ Phase 1.5 (until GGG enables app applications) - Discord, Twitch, steam OAuth as
 3. **Auth:** dev stub first.
 4. **Reporting and consensus:** `report` table, `submit_report`, `packages/core` algorithm with tests, scheduled tick, pending meter, activity feed.
 5. **Trust and admin:** tiers, weights, config editor, audit log, ban, revert tool, castle and map editor.
-6. **Polish:** the `/castles` search table, stale indicators, mobile layout, OG images, rate limits, load test.
+6. **Polish:** the `/castles` search table, stale indicators, mobile layout, rate limits, castle info editable by admins.
 7. **Full oauth:** GGG OAuth if available by this time, otherwise 3rd party oauth and custom JWT. `app_user` registration.
 8. **Phase 2 (after launch, based on game facts):** siege tracking, adjacency rules, historical timeline/replay, Discord webhook for changes, stats per faction.
 9. **Phase 3:** Based on user feedback, keep as much past data as possible to display timelines, interesting events,

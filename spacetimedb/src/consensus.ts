@@ -11,6 +11,12 @@ export type Vote = { faction: number; weight: number };
 
 export type ConsensusRules = { quorum: number; marginRatio: number };
 
+// Caps one voter's weight so no single account can reach quorum alone.
+// The cap is maxVoteShare * quorum, e.g. 0.5 * 3 = 1.5 with the defaults.
+export function voteWeight(baseWeight: number, maxVoteShare: number, quorum: number): number {
+  return Math.max(0, Math.min(baseWeight, maxVoteShare * quorum));
+}
+
 export type Decision =
   | { kind: 'flip'; faction: number; score: number; contested: boolean }
   | {

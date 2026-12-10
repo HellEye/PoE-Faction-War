@@ -1,5 +1,5 @@
 import { ClientOnly, createFileRoute } from '@tanstack/react-router';
-import { AdminUsersPage } from '../features/auth/admin-users-page';
+import { AdminPage } from '../features/admin/admin-page';
 
 export const Route = createFileRoute('/admin')({
   component: AdminRoute,
@@ -8,7 +8,7 @@ export const Route = createFileRoute('/admin')({
 function AdminRoute() {
   return (
     <ClientOnly fallback={<p className="p-8 text-muted-foreground">Loading…</p>}>
-      <AdminUsersPage />
+      <AdminPage />
     </ClientOnly>
   );
 }

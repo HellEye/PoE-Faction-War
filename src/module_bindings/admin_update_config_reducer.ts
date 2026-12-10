@@ -11,7 +11,8 @@ import {
 } from "spacetimedb";
 
 export default {
-  castleId: __t.u32(),
-  factionId: __t.option(__t.u8()),
-  confidence: __t.string(),
+  quorum: __t.u32(),
+  ttlHours: __t.u32(),
+  marginRatio: __t.f64(),
+  maxVoteShare: __t.f64(),
 };
