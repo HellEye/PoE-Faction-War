@@ -3,6 +3,7 @@ import { select } from 'd3-selection';
 import { zoom as d3Zoom, zoomIdentity, type ZoomBehavior, type ZoomTransform } from 'd3-zoom';
 import { Clock, Lock, TriangleAlert } from 'lucide-react';
 import type { Bounds } from './geometry';
+import type { ResolvedLandscapeFeature } from './landscape';
 
 export type MapLayer = {
   key: string;
@@ -26,6 +27,7 @@ export type MapMarker = {
 
 type CastleMapProps = {
   bounds: Bounds;
+  landscape: ResolvedLandscapeFeature[];
   layers: MapLayer[];
   markers: MapMarker[];
   selectedId: number | null;
@@ -37,7 +39,7 @@ const MAX_SCALE_MULTIPLIER = 8;
 const MARKER_RADIUS = 6;
 const FLAG_SIZE = 7;
 
-export function CastleMap({ bounds, layers, markers, selectedId, onSelect }: CastleMapProps) {
+export function CastleMap({ bounds, landscape, layers, markers, selectedId, onSelect }: CastleMapProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const svgRef = useRef<SVGSVGElement>(null);
   const groupRef = useRef<SVGGElement>(null);
@@ -112,6 +114,10 @@ export function CastleMap({ bounds, layers, markers, selectedId, onSelect }: Cas
         }}
       >
         <g ref={groupRef}>
+          {landscape.map(feature => (
+            <LandscapeNode key={feature.key} feature={feature} />
+          ))}
+
           {layers.map(layer => (
             <path
               key={layer.key}
@@ -146,6 +152,69 @@ export function CastleMap({ bounds, layers, markers, selectedId, onSelect }: Cas
         Reset view
       </button>
     </div>
+  );
+}
+
+function LandscapeNode({ feature }: { feature: ResolvedLandscapeFeature }) {
+  let shape: ReactNode;
+  if (feature.kind === 'rect') {
+    shape = (
+      <rect
+        x={feature.x}
+        y={feature.y}
+        width={feature.width}
+        height={feature.height}
+        fill={feature.color}
+        fillOpacity={0.25}
+        stroke={feature.color}
+        strokeWidth={1.5}
+        vectorEffect="non-scaling-stroke"
+      />
+    );
+  } else if (feature.kind === 'polygon') {
+    shape = (
+      <polygon
+        points={feature.points.map(p => `${p.x},${p.y}`).join(' ')}
+        fill={feature.color}
+        fillOpacity={0.2}
+        stroke={feature.color}
+        strokeWidth={1.5}
+        strokeDasharray="6 4"
+        strokeLinejoin="round"
+        vectorEffect="non-scaling-stroke"
+      />
+    );
+  } else {
+    const Icon = feature.icon;
+    shape = (
+      <Icon
+        x={feature.x - feature.size / 2}
+        y={feature.y - feature.size / 2}
+        width={feature.size}
+        height={feature.size}
+        stroke={feature.color}
+      />
+    );
+  }
+
+  return (
+    <g pointerEvents="none">
+      {shape}
+      {feature.label && (
+        <text
+          x={feature.labelAt.x}
+          y={feature.labelAt.y}
+          textAnchor="middle"
+          fontSize={10}
+          fill={feature.color}
+          stroke="var(--background)"
+          strokeWidth={2.5}
+          paintOrder="stroke"
+        >
+          {feature.label}
+        </text>
+      )}
+    </g>
   );
 }
 

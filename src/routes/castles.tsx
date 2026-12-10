@@ -3,6 +3,7 @@ import { useMemo } from 'react';
 import { useSpacetimeDB, useTable } from 'spacetimedb/react';
 import { tables } from '../module_bindings';
 import { FactionMark } from '../components/faction-mark';
+import { ThemeToggle } from '../components/theme-toggle';
 
 export const Route = createFileRoute('/castles')({
   component: CastlesPage,
@@ -45,9 +46,12 @@ function CastleList() {
             <Link to="/castles" className="font-medium">Castles</Link>
           </nav>
         </div>
-        <span className={isActive ? 'text-sm text-green-600' : 'text-sm text-red-600'}>
-          {isActive ? 'Live' : 'Offline'}
-        </span>
+        <div className="flex items-center gap-3">
+          <span className={isActive ? 'text-sm text-green-600' : 'text-sm text-red-600'}>
+            {isActive ? 'Live' : 'Offline'}
+          </span>
+          <ThemeToggle />
+        </div>
       </header>
 
       {!castlesReady ? (

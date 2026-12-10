@@ -7,6 +7,7 @@ import {
 } from '@tanstack/react-router';
 import { TanStackRouterDevtools } from '@tanstack/react-router-devtools';
 import appCss from '../index.css?url';
+import { themeInitScript } from '../lib/theme';
 
 export const Route = createRootRoute({
   head: () => ({
@@ -22,8 +23,10 @@ export const Route = createRootRoute({
 
 function RootComponent() {
   return (
-    <html lang="en">
+    // suppressHydrationWarning: the theme init script sets the `dark` class before hydration.
+    <html lang="en" suppressHydrationWarning>
       <head>
+        <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
         <HeadContent />
       </head>
       <body className="min-h-screen bg-background text-foreground antialiased">

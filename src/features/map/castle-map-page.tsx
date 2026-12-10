@@ -4,8 +4,10 @@ import { useSpacetimeDB, useTable } from 'spacetimedb/react';
 import type { MultiPolygon } from 'polygon-clipping';
 import { tables } from '../../module_bindings';
 import { FactionMark } from '../../components/faction-mark';
+import { ThemeToggle } from '../../components/theme-toggle';
 import { getFactionIcon } from '../../lib/factions';
 import { CastleMap, type MapLayer, type MapMarker } from './castle-map';
+import { landscapeBounds, resolveLandscape } from './landscape';
 import {
   computeInfluenceRegions,
   multiPolygonToPath,
@@ -30,15 +32,26 @@ export function CastleMapPage() {
   const stateById = useMemo(() => new Map(states.map(s => [s.castleId, s])), [states]);
   const castleById = useMemo(() => new Map(castles.map(c => [c.id, c])), [castles]);
 
+  const landscape = useMemo(() => resolveLandscape(), []);
+
+  // Include landscape features so they can be panned to, not only castles.
   const bounds = useMemo<Bounds | null>(() => {
     if (castles.length === 0) return null;
-    return {
+    const castleBounds = {
       minX: Math.min(...castles.map(c => c.x)) - MAP_PADDING,
       minY: Math.min(...castles.map(c => c.y)) - MAP_PADDING,
       maxX: Math.max(...castles.map(c => c.x)) + MAP_PADDING,
       maxY: Math.max(...castles.map(c => c.y)) + MAP_PADDING,
     };
-  }, [castles]);
+    const extra = landscapeBounds(landscape);
+    if (!extra) return castleBounds;
+    return {
+      minX: Math.min(castleBounds.minX, extra.minX - MAP_PADDING),
+      minY: Math.min(castleBounds.minY, extra.minY - MAP_PADDING),
+      maxX: Math.max(castleBounds.maxX, extra.maxX + MAP_PADDING),
+      maxY: Math.max(castleBounds.maxY, extra.maxY + MAP_PADDING),
+    };
+  }, [castles, landscape]);
 
   // Geometry depends only on castle positions and radii, not on ownership.
   const regionsById = useMemo(() => {
@@ -117,9 +130,12 @@ export function CastleMapPage() {
             <Link to="/castles" className="text-muted-foreground hover:text-foreground">Castles</Link>
           </nav>
         </div>
-        <span className={isActive ? 'text-sm text-green-600' : 'text-sm text-red-600'}>
-          {isActive ? 'Live' : 'Offline'}
-        </span>
+        <div className="flex items-center gap-3">
+          <span className={isActive ? 'text-sm text-green-600' : 'text-sm text-red-600'}>
+            {isActive ? 'Live' : 'Offline'}
+          </span>
+          <ThemeToggle />
+        </div>
       </header>
 
       {!ready ? (
@@ -131,6 +147,7 @@ export function CastleMapPage() {
           <div className="min-h-[400px]">
             <CastleMap
               bounds={bounds}
+              landscape={landscape}
               layers={layers}
               markers={markers}
               selectedId={selectedId}
