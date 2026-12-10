@@ -15,4 +15,5 @@ export default {
   ttlHours: __t.u32(),
   marginRatio: __t.f64(),
   maxVoteShare: __t.f64(),
+  reportsPerMinute: __t.u32(),
 };

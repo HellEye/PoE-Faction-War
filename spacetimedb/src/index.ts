@@ -119,6 +119,19 @@ const consensusConfig = table(
     ttlHours: t.u32(),
     marginRatio: t.f64(),
     maxVoteShare: t.f64(),
+    // Appended with a default so existing deployments migrate without a wipe.
+    reportsPerMinute: t.u32().default(10),
+  }
+);
+
+// Fixed-window counter of report changes (submit or retract) per identity.
+// Private: only the reducer reads it.
+const rateLimit = table(
+  { name: 'rate_limit' },
+  {
+    identity: t.identity().primaryKey(),
+    windowStartedAt: t.timestamp(),
+    count: t.u32(),
   }
 );
 
@@ -219,6 +232,7 @@ const spacetimedb = schema({
   auditLog,
   castleMap,
   castleInfo,
+  rateLimit,
   consensusTickTimer,
 });
 export default spacetimedb;
@@ -262,8 +276,15 @@ const TRUST_TIERS = [
   { tier: 'creator', weight: 5 },
 ];
 
-const CONSENSUS_CONFIG = { quorum: 3, ttlHours: 48, marginRatio: 1.5, maxVoteShare: 0.5 };
+const CONSENSUS_CONFIG = {
+  quorum: 3,
+  ttlHours: 48,
+  marginRatio: 1.5,
+  maxVoteShare: 0.5,
+  reportsPerMinute: 10,
+};
 const MICROS_PER_HOUR = 3_600n * 1_000_000n;
+const MICROS_PER_MINUTE = 60n * 1_000_000n;
 const TICK_INTERVAL_MICROS = 5n * 60n * 1_000_000n;
 
 // TODO(auth): hardcoded shared password, remove when OAuth lands (see PLAN.md §7).
@@ -631,6 +652,7 @@ export const adminUpdateConfig = spacetimedb.reducer(
     ttlHours: t.u32(),
     marginRatio: t.f64(),
     maxVoteShare: t.f64(),
+    reportsPerMinute: t.u32(),
   },
   (ctx, args) => {
     requireAdmin(ctx);
@@ -640,13 +662,14 @@ export const adminUpdateConfig = spacetimedb.reducer(
     if (!(args.maxVoteShare > 0 && args.maxVoteShare <= 1)) {
       throw new SenderError('Max vote share must be in (0, 1]');
     }
+    if (args.reportsPerMinute < 1) throw new SenderError('Reports per minute must be at least 1');
     ctx.db.consensusConfig.id.update({ id: 0, ...args });
     recomputeAll(ctx);
     audit(
       ctx,
       'config.update',
       'consensus',
-      `quorum ${args.quorum}, ttl ${args.ttlHours}h, margin ${args.marginRatio}, max share ${args.maxVoteShare}`
+      `quorum ${args.quorum}, ttl ${args.ttlHours}h, margin ${args.marginRatio}, max share ${args.maxVoteShare}, ${args.reportsPerMinute} report changes/min`
     );
   }
 );
@@ -749,6 +772,27 @@ function recomputeAll(ctx: Ctx) {
   }
 }
 
+// Fixed one-minute window per identity, shared by submit and retract so
+// flipping a report back and forth still counts against the budget.
+function consumeReportBudget(ctx: Ctx) {
+  const limit = loadConfig(ctx).reportsPerMinute;
+  const now = ctx.timestamp;
+  const row = ctx.db.rateLimit.identity.find(ctx.sender);
+  const windowOpen =
+    row !== null &&
+    now.microsSinceUnixEpoch - row.windowStartedAt.microsSinceUnixEpoch < MICROS_PER_MINUTE;
+  if (!row || !windowOpen) {
+    const fresh = { identity: ctx.sender, windowStartedAt: now, count: 1 };
+    if (row) ctx.db.rateLimit.identity.update(fresh);
+    else ctx.db.rateLimit.insert(fresh);
+    return;
+  }
+  if (row.count >= limit) {
+    throw new SenderError(`Too many report changes; try again in a minute (limit ${limit}/min)`);
+  }
+  ctx.db.rateLimit.identity.update({ ...row, count: row.count + 1 });
+}
+
 // Reporting is open to guests, who count for less (see trust_tier_weight 'guest').
 export const submitReport = spacetimedb.reducer(
   { castleId: t.u32(), factionId: t.u8() },
@@ -763,6 +807,7 @@ export const submitReport = spacetimedb.reducer(
     if (state.locked) {
       throw new SenderError('This castle is locked');
     }
+    consumeReportBudget(ctx);
 
     const existing = findOwnReport(ctx, castleId);
     if (existing) {
@@ -783,6 +828,7 @@ export const submitReport = spacetimedb.reducer(
 export const retractReport = spacetimedb.reducer({ castleId: t.u32() }, (ctx, { castleId }) => {
   const existing = findOwnReport(ctx, castleId);
   if (!existing) return;
+  consumeReportBudget(ctx);
   ctx.db.report.id.delete(existing.id);
   recomputeCastle(ctx, castleId);
 });

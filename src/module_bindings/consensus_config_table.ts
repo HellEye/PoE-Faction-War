@@ -16,4 +16,5 @@ export default __t.row({
   ttlHours: __t.u32().name("ttl_hours"),
   marginRatio: __t.f64().name("margin_ratio"),
   maxVoteShare: __t.f64().name("max_vote_share"),
+  reportsPerMinute: __t.u32().name("reports_per_minute"),
 });

@@ -15,7 +15,7 @@ export function ConfigPanel() {
       <section className="flex flex-col gap-3">
         <h2 className="text-lg font-medium">Consensus</h2>
         {config ? (
-          <ConfigForm key={`${config.quorum}-${config.ttlHours}-${config.marginRatio}-${config.maxVoteShare}`} config={config} />
+          <ConfigForm key={`${config.quorum}-${config.ttlHours}-${config.marginRatio}-${config.maxVoteShare}-${config.reportsPerMinute}`} config={config} />
         ) : (
           <p className="text-muted-foreground">No config found.</p>
         )}
@@ -42,6 +42,7 @@ type ConfigValues = {
   ttlHours: number;
   marginRatio: number;
   maxVoteShare: number;
+  reportsPerMinute: number;
 };
 
 function ConfigForm({ config }: { config: ConfigValues }) {
@@ -75,6 +76,9 @@ function ConfigForm({ config }: { config: ConfigValues }) {
       </Field>
       <Field label="Max vote share (of quorum)">
         <input type="number" step="any" min={0} max={1} value={values.maxVoteShare} onChange={set('maxVoteShare')} className={inputClass} />
+      </Field>
+      <Field label="Report changes per minute (per user)">
+        <input type="number" step="1" min={1} value={values.reportsPerMinute} onChange={set('reportsPerMinute')} className={inputClass} />
       </Field>
       <div className="col-span-2 flex items-center gap-3">
         <Button type="submit" size="sm">Save config</Button>

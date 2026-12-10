@@ -100,6 +100,7 @@ export const ConsensusConfig = __t.object("ConsensusConfig", {
   ttlHours: __t.u32(),
   marginRatio: __t.f64(),
   maxVoteShare: __t.f64(),
+  reportsPerMinute: __t.u32(),
 });
 export type ConsensusConfig = __Infer<typeof ConsensusConfig>;
 
@@ -124,6 +125,13 @@ export type MyReports = __Infer<typeof MyReports>;
 
 export const MyUser = __t.object("MyUser", {});
 export type MyUser = __Infer<typeof MyUser>;
+
+export const RateLimit = __t.object("RateLimit", {
+  identity: __t.identity(),
+  windowStartedAt: __t.timestamp(),
+  count: __t.u32(),
+});
+export type RateLimit = __Infer<typeof RateLimit>;
 
 export const Report = __t.object("Report", {
   id: __t.u64(),
