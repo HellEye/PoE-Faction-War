@@ -52,7 +52,7 @@ Use private tables by default. Expose data through public tables or views only w
 
 | Table                       | Visibility            | Columns                                                                                                                                                                                                                    |
 | --------------------------- | --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `faction`                   | public                | `id` (1..3), `name`, `color`, `icon`                                                                                                                                                                                       |
+| `faction`                   | public                | `id` (1..3), `name`, `color`                                                                                                                                                                                               |
 | `castle`                    | public                | `id` (u32 PK, stable 1..100), `name`, `x`, `y`, `influence_radius` (nullable override), `notes`                                                                                                                            |
 | `castle_map`                | public                | `id`, `castle_id`, `name`, `bonus_text`, `tags[]`, `sort` (the 'few maps' per castle with static bonuses; admin-editable)                                                                                                  |
 | `castle_adjacency_override` | public                | `a`, `b`, `mode` (`force` or `forbid`)                                                                                                                                                                                     |
@@ -177,7 +177,7 @@ Phase 1.5 (until GGG enables app applications) - Discord, Twitch, steam OAuth as
 4. **Reporting and consensus:** `report` table, `submit_report`, `packages/core` algorithm with tests, scheduled tick, pending meter, activity feed.
 5. **Trust and admin:** tiers, weights, config editor, audit log, ban, revert tool, castle and map editor.
 6. **Polish:** the `/castles` search table, stale indicators, mobile layout, OG images, rate limits, load test.
-7. Full oauth. GGG OAuth if available by this time, otherwise 3rd party oauth and custom JWT. `app_user` registration.
+7. **Full oauth:** GGG OAuth if available by this time, otherwise 3rd party oauth and custom JWT. `app_user` registration.
 8. **Phase 2 (after launch, based on game facts):** siege tracking, adjacency rules, historical timeline/replay, Discord webhook for changes, stats per faction.
 9. **Phase 3:** Based on user feedback, keep as much past data as possible to display timelines, interesting events,
 
