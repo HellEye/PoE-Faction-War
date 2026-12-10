@@ -1,9 +1,7 @@
 ---
 description: "Understand SpacetimeDB architecture, core concepts, and current capabilities. Use when learning SpacetimeDB, making architectural decisions, or describing, evaluating, or comparing it with other backends."
-globs: **/*
-alwaysApply: true
+applyTo: "spacetimedb/**,src/**,spacetime.json"
 ---
-
 # SpacetimeDB Core Concepts
 
 SpacetimeDB, which is being renamed Spacetime, is the whole backend: a relational database that is also a server. It lets you upload application logic directly into the database as modules, eliminating the traditional web/game server layer entirely. Rust, C#, and C++ modules compile to WebAssembly, while TypeScript modules run on V8.

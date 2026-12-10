@@ -1,9 +1,7 @@
 ---
 description: "SpacetimeDB TypeScript/React client SDK reference. Use when building web clients that connect to SpacetimeDB."
-globs: **/*.tsx,**/*.ts
-alwaysApply: true
+applyTo: "src/**/*.ts,src/**/*.tsx"
 ---
-
 # SpacetimeDB TypeScript Client
 
 Generated bindings convert snake_case names to camelCase, including row fields: a server column `trip_id` is `tripId` on client rows.

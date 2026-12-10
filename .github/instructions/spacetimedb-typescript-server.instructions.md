@@ -1,9 +1,7 @@
 ---
 description: "SpacetimeDB TypeScript server module SDK reference. Use when writing tables, reducers, or module logic in TypeScript."
-globs: **/*.ts
-alwaysApply: true
+applyTo: "spacetimedb/**/*.ts"
 ---
-
 # SpacetimeDB TypeScript SDK Reference
 
 ## Module Structure

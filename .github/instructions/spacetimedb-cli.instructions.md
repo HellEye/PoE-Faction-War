@@ -1,9 +1,7 @@
 ---
 description: "SpacetimeDB CLI reference for initializing projects, building modules, publishing databases, querying data, and managing servers"
-globs: **/*
-alwaysApply: false
+applyTo: "spacetimedb/**,spacetime*.json,package.json"
 ---
-
 # SpacetimeDB CLI
 
 Use this skill when the user needs help with the `spacetime` CLI tool - initializing projects, building modules, publishing databases, querying data, managing servers, or troubleshooting CLI issues.
