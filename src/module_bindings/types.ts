@@ -8,9 +8,50 @@ import {
   t as __t,
   type AlgebraicTypeType as __AlgebraicTypeType,
   type Infer as __Infer,
-} from 'spacetimedb';
+} from "spacetimedb";
 
-export const Person = __t.object('Person', {
-  name: __t.string(),
+export const Admin = __t.object("Admin", {
+  identity: __t.identity(),
+  role: __t.string(),
 });
-export type Person = __Infer<typeof Person>;
+export type Admin = __Infer<typeof Admin>;
+
+export const Castle = __t.object("Castle", {
+  id: __t.u32(),
+  name: __t.string(),
+  x: __t.f64(),
+  y: __t.f64(),
+  influenceRadius: __t.option(__t.f64()),
+  notes: __t.string(),
+});
+export type Castle = __Infer<typeof Castle>;
+
+export const CastleInput = __t.object("CastleInput", {
+  id: __t.u32(),
+  name: __t.string(),
+  x: __t.f64(),
+  y: __t.f64(),
+  notes: __t.string(),
+});
+export type CastleInput = __Infer<typeof CastleInput>;
+
+export const CastleState = __t.object("CastleState", {
+  castleId: __t.u32(),
+  ownerFaction: __t.option(__t.u8()),
+  since: __t.option(__t.timestamp()),
+  lastConfirmedAt: __t.option(__t.timestamp()),
+  confidence: __t.string(),
+  contested: __t.bool(),
+  locked: __t.bool(),
+  pendingFaction: __t.option(__t.u8()),
+  pendingProgress: __t.f64(),
+});
+export type CastleState = __Infer<typeof CastleState>;
+
+export const Faction = __t.object("Faction", {
+  id: __t.u8(),
+  name: __t.string(),
+  color: __t.string(),
+});
+export type Faction = __Infer<typeof Faction>;
+

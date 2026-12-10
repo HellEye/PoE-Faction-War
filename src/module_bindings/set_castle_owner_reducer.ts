@@ -8,6 +8,10 @@ import {
   t as __t,
   type AlgebraicTypeType as __AlgebraicTypeType,
   type Infer as __Infer,
-} from 'spacetimedb';
+} from "spacetimedb";
 
-export default {};
+export default {
+  castleId: __t.u32(),
+  factionId: __t.option(__t.u8()),
+  confidence: __t.string(),
+};

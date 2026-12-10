@@ -3,11 +3,12 @@
 
 /* eslint-disable */
 /* tslint:disable */
-import { type Infer as __Infer } from 'spacetimedb';
+import { type Infer as __Infer } from "spacetimedb";
 
 // Import all reducer arg schemas
-import AddReducer from '../add_reducer';
-import SayHelloReducer from '../say_hello_reducer';
+import SetCastleOwnerReducer from "../set_castle_owner_reducer";
+import UpsertCastlesReducer from "../upsert_castles_reducer";
 
-export type AddParams = __Infer<typeof AddReducer>;
-export type SayHelloParams = __Infer<typeof SayHelloReducer>;
+export type SetCastleOwnerParams = __Infer<typeof SetCastleOwnerReducer>;
+export type UpsertCastlesParams = __Infer<typeof UpsertCastlesReducer>;
+

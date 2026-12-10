@@ -1,96 +1,96 @@
-import { createFileRoute } from '@tanstack/react-router';
-import { createServerFn } from '@tanstack/react-start';
-import { useState } from 'react';
-import { tables, reducers } from '../module_bindings';
-import {
-  spacetimeDBQuery,
-  useSpacetimeDB,
-  useReducer,
-  useSpacetimeDBQuery,
-} from 'spacetimedb/tanstack';
-import { fetchPeople } from '../lib/spacetimedb-server';
-
-const getPeople = createServerFn({ method: 'GET' }).handler(async () => {
-  try {
-    return await fetchPeople();
-  } catch (error) {
-    console.error('Failed to prefetch people:', error);
-    return [];
-  }
-});
+import { ClientOnly, createFileRoute } from '@tanstack/react-router';
+import { useMemo } from 'react';
+import { useSpacetimeDB, useTable } from 'spacetimedb/react';
+import { tables } from '../module_bindings';
+import { FactionMark } from '../components/faction-mark';
 
 export const Route = createFileRoute('/')({
-  loader: async ({ context }) => {
-    // Seed React Query cache with server fetched data, fetches if cache is empty
-    await context.queryClient.ensureQueryData({
-      ...spacetimeDBQuery(tables.person),
-      queryFn: () => getPeople(),
-    });
-  },
-  component: App,
+  component: HomePage,
 });
 
-function App() {
-  const [name, setName] = useState('');
+function HomePage() {
+  return (
+    <ClientOnly fallback={<p className="p-8 text-muted-foreground">Loading…</p>}>
+      <CastleList />
+    </ClientOnly>
+  );
+}
 
-  const conn = useSpacetimeDB();
-  const { isActive: connected } = conn;
+function CastleList() {
+  const { isActive } = useSpacetimeDB();
+  const [factions] = useTable(tables.faction);
+  const [castles, castlesReady] = useTable(tables.castle);
+  const [states] = useTable(tables.castleState);
 
-  // Subscribe to all people in the database
-  const [people] = useSpacetimeDBQuery(tables.person);
-
-  const addReducer = useReducer(reducers.add);
-
-  const addPerson = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!name.trim() || !connected) return;
-
-    // Call the add reducer
-    addReducer({ name: name });
-    setName('');
-  };
+  const factionById = useMemo(
+    () => new Map(factions.map(f => [f.id, f])),
+    [factions]
+  );
+  const stateById = useMemo(
+    () => new Map(states.map(s => [s.castleId, s])),
+    [states]
+  );
+  const rows = useMemo(
+    () => [...castles].sort((a, b) => a.id - b.id),
+    [castles]
+  );
 
   return (
-    <div style={{ padding: '2rem' }}>
-      <h1>SpacetimeDB TanStack Start App</h1>
+    <main className="mx-auto max-w-4xl p-6">
+      <header className="mb-6 flex items-baseline justify-between">
+        <h1 className="text-2xl font-semibold">PoE 2 Faction War</h1>
+        <span className={isActive ? 'text-sm text-green-600' : 'text-sm text-red-600'}>
+          {isActive ? 'Live' : 'Offline'}
+        </span>
+      </header>
 
-      <div style={{ marginBottom: '1rem' }}>
-        Status:{' '}
-        <strong style={{ color: connected ? 'green' : 'red' }}>
-          {connected ? 'Connected' : 'Disconnected'}
-        </strong>
-      </div>
-
-      <form onSubmit={addPerson} style={{ marginBottom: '2rem' }}>
-        <input
-          type="text"
-          placeholder="Enter name"
-          value={name}
-          onChange={e => setName(e.target.value)}
-          style={{ padding: '0.5rem', marginRight: '0.5rem' }}
-          disabled={!connected}
-        />
-        <button
-          type="submit"
-          style={{ padding: '0.5rem 1rem' }}
-          disabled={!connected}
-        >
-          Add Person
-        </button>
-      </form>
-
-      <div>
-        <h2>People ({people.length})</h2>
-        {people.length === 0 ? (
-          <p>No people yet. Add someone above!</p>
-        ) : (
-          <ul>
-            {people.map((person, index) => (
-              <li key={index}>{person.name}</li>
-            ))}
-          </ul>
-        )}
-      </div>
-    </div>
+      {!castlesReady ? (
+        <p className="text-muted-foreground">Loading castles…</p>
+      ) : rows.length === 0 ? (
+        <p className="text-muted-foreground">No castles yet.</p>
+      ) : (
+        <table className="w-full border-collapse text-left text-sm">
+          <thead className="border-b text-muted-foreground">
+            <tr>
+              <th className="py-2 pr-4 font-medium">#</th>
+              <th className="py-2 pr-4 font-medium">Castle</th>
+              <th className="py-2 pr-4 font-medium">Owner</th>
+              <th className="py-2 pr-4 font-medium">Confidence</th>
+              <th className="py-2 font-medium">Flags</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map(castle => {
+              const state = stateById.get(castle.id);
+              const owner =
+                state?.ownerFaction !== undefined
+                  ? factionById.get(state.ownerFaction)
+                  : undefined;
+              return (
+                <tr key={castle.id} className="border-b">
+                  <td className="py-2 pr-4 tabular-nums">{castle.id}</td>
+                  <td className="py-2 pr-4">{castle.name}</td>
+                  <td className="py-2 pr-4">
+                    {owner ? (
+                      <span className="inline-flex items-center gap-2">
+                        <FactionMark name={owner.name} color={owner.color} />
+                        {owner.name}
+                      </span>
+                    ) : (
+                      <span className="text-muted-foreground">Unknown</span>
+                    )}
+                  </td>
+                  <td className="py-2 pr-4 capitalize">{state?.confidence ?? '—'}</td>
+                  <td className="py-2 text-muted-foreground">
+                    {state?.contested ? 'Contested ' : ''}
+                    {state?.locked ? 'Locked' : ''}
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      )}
+    </main>
   );
 }

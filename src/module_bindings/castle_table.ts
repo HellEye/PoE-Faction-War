@@ -8,8 +8,13 @@ import {
   t as __t,
   type AlgebraicTypeType as __AlgebraicTypeType,
   type Infer as __Infer,
-} from 'spacetimedb';
+} from "spacetimedb";
 
-export default {
+export default __t.row({
+  id: __t.u32().primaryKey(),
   name: __t.string(),
-};
+  x: __t.f64(),
+  y: __t.f64(),
+  influenceRadius: __t.option(__t.f64()).name("influence_radius"),
+  notes: __t.string(),
+});

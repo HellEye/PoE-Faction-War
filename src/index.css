@@ -128,3 +128,9 @@
     @apply font-sans;
     }
 }
+/* Faction palette. Placeholder values, to be tuned. */
+@theme {
+  --color-faction-ezomyte: #3b82f6;
+  --color-faction-maraketh: #f59e0b;
+  --color-faction-karui: #10b981;
+}

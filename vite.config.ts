@@ -7,7 +7,7 @@ export default defineConfig({
     port: 5173,
   },
   resolve: {
-    dedupe: ["react", "react-dom", "@tanstack/react-query"],
+    dedupe: ["react", "react-dom"],
     tsconfigPaths: true,
   },
   plugins: [tanstackStart(), react(), tailwindcss()],
