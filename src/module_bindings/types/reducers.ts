@@ -6,9 +6,15 @@
 import { type Infer as __Infer } from "spacetimedb";
 
 // Import all reducer arg schemas
+import AdminCreateUserReducer from "../admin_create_user_reducer";
+import DevSignInReducer from "../dev_sign_in_reducer";
+import DevSignOutReducer from "../dev_sign_out_reducer";
 import SetCastleOwnerReducer from "../set_castle_owner_reducer";
 import UpsertCastlesReducer from "../upsert_castles_reducer";
 
+export type AdminCreateUserParams = __Infer<typeof AdminCreateUserReducer>;
+export type DevSignInParams = __Infer<typeof DevSignInReducer>;
+export type DevSignOutParams = __Infer<typeof DevSignOutReducer>;
 export type SetCastleOwnerParams = __Infer<typeof SetCastleOwnerReducer>;
 export type UpsertCastlesParams = __Infer<typeof UpsertCastlesReducer>;
 

@@ -4,6 +4,7 @@ import { useSpacetimeDB, useTable } from 'spacetimedb/react';
 import { tables } from '../module_bindings';
 import { FactionMark } from '../components/faction-mark';
 import { ThemeToggle } from '../components/theme-toggle';
+import { UserMenu } from '../features/auth/user-menu';
 
 export const Route = createFileRoute('/castles')({
   component: CastlesPage,
@@ -50,6 +51,7 @@ function CastleList() {
           <span className={isActive ? 'text-sm text-green-600' : 'text-sm text-red-600'}>
             {isActive ? 'Live' : 'Offline'}
           </span>
+          <UserMenu />
           <ThemeToggle />
         </div>
       </header>

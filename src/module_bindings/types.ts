@@ -16,6 +16,13 @@ export const Admin = __t.object("Admin", {
 });
 export type Admin = __Infer<typeof Admin>;
 
+export const AppUser = __t.object("AppUser", {
+  id: __t.u64(),
+  displayName: __t.string(),
+  createdAt: __t.timestamp(),
+});
+export type AppUser = __Infer<typeof AppUser>;
+
 export const Castle = __t.object("Castle", {
   id: __t.u32(),
   name: __t.string(),
@@ -54,4 +61,25 @@ export const Faction = __t.object("Faction", {
   color: __t.string(),
 });
 export type Faction = __Infer<typeof Faction>;
+
+export const MyAdmin = __t.object("MyAdmin", {});
+export type MyAdmin = __Infer<typeof MyAdmin>;
+
+export const MyUser = __t.object("MyUser", {});
+export type MyUser = __Infer<typeof MyUser>;
+
+export const UserIdentity = __t.object("UserIdentity", {
+  id: __t.u64(),
+  provider: __t.string(),
+  subject: __t.string(),
+  userId: __t.u64(),
+});
+export type UserIdentity = __Infer<typeof UserIdentity>;
+
+export const UserSession = __t.object("UserSession", {
+  identity: __t.identity(),
+  userId: __t.u64(),
+  signedInAt: __t.timestamp(),
+});
+export type UserSession = __Infer<typeof UserSession>;
 

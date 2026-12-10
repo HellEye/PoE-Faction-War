@@ -51,6 +51,41 @@ const admin = table(
   }
 );
 
+const appUser = table(
+  { name: 'app_user', public: true },
+  {
+    id: t.u64().primaryKey().autoInc(),
+    displayName: t.string(),
+    createdAt: t.timestamp(),
+  }
+);
+
+// One app_user can have several identities (dev, and later OAuth providers).
+const userIdentity = table(
+  {
+    name: 'user_identity',
+    indexes: [
+      { accessor: 'byProviderSubject', algorithm: 'btree', columns: ['provider', 'subject'] },
+    ],
+  },
+  {
+    id: t.u64().primaryKey().autoInc(),
+    provider: t.string(),
+    subject: t.string(),
+    userId: t.u64().index('btree'),
+  }
+);
+
+// Which app_user a connection identity is currently acting as.
+const userSession = table(
+  { name: 'user_session' },
+  {
+    identity: t.identity().primaryKey(),
+    userId: t.u64(),
+    signedInAt: t.timestamp(),
+  }
+);
+
 const CastleInput = t.object('CastleInput', {
   id: t.u32(),
   name: t.string(),
@@ -59,8 +94,33 @@ const CastleInput = t.object('CastleInput', {
   notes: t.string(),
 });
 
-const spacetimedb = schema({ faction, castle, castleState, admin });
+const spacetimedb = schema({
+  faction,
+  castle,
+  castleState,
+  admin,
+  appUser,
+  userIdentity,
+  userSession,
+});
 export default spacetimedb;
+
+// Per-caller views: each client only sees its own user and admin row.
+export const myUser = spacetimedb.view(
+  { name: 'my_user', public: true },
+  t.option(appUser.rowType),
+  ctx => {
+    const session = ctx.db.userSession.identity.find(ctx.sender);
+    if (!session) return undefined;
+    return ctx.db.appUser.id.find(session.userId) ?? undefined;
+  }
+);
+
+export const myAdmin = spacetimedb.view(
+  { name: 'my_admin', public: true },
+  t.option(admin.rowType),
+  ctx => ctx.db.admin.identity.find(ctx.sender) ?? undefined
+);
 
 const FACTIONS = [
   { id: 1, name: 'Ezomyte', color: '#3b82f6' },
@@ -138,3 +198,41 @@ export const setCastleOwner = spacetimedb.reducer(
     });
   }
 );
+
+// Dev stub: creates a user with a `dev` identity. OAuth providers will create
+// identities with their own provider name and subject, linked to the same table.
+export const adminCreateUser = spacetimedb.reducer(
+  { displayName: t.string() },
+  (ctx, { displayName }) => {
+    requireAdmin(ctx);
+    const name = displayName.trim();
+    if (!name) {
+      throw new SenderError('Display name is required');
+    }
+    const user = ctx.db.appUser.insert({ id: 0n, displayName: name, createdAt: ctx.timestamp });
+    ctx.db.userIdentity.insert({
+      id: 0n,
+      provider: 'dev',
+      subject: user.id.toString(),
+      userId: user.id,
+    });
+  }
+);
+
+// Dev stub: unauthenticated on purpose so testers can switch between users.
+// Replace with real auth before exposing the app publicly.
+export const devSignIn = spacetimedb.reducer({ userId: t.u64() }, (ctx, { userId }) => {
+  if (!ctx.db.appUser.id.find(userId)) {
+    throw new SenderError(`Unknown user ${userId}`);
+  }
+  const session = { identity: ctx.sender, userId, signedInAt: ctx.timestamp };
+  if (ctx.db.userSession.identity.find(ctx.sender)) {
+    ctx.db.userSession.identity.update(session);
+  } else {
+    ctx.db.userSession.insert(session);
+  }
+});
+
+export const devSignOut = spacetimedb.reducer(ctx => {
+  ctx.db.userSession.identity.delete(ctx.sender);
+});

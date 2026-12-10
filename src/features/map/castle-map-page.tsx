@@ -5,6 +5,7 @@ import type { MultiPolygon } from 'polygon-clipping';
 import { tables } from '../../module_bindings';
 import { FactionMark } from '../../components/faction-mark';
 import { ThemeToggle } from '../../components/theme-toggle';
+import { UserMenu } from '../auth/user-menu';
 import { getFactionIcon } from '../../lib/factions';
 import { CastleMap, type MapLayer, type MapMarker } from './castle-map';
 import { landscapeBounds, resolveLandscape } from './landscape';
@@ -134,6 +135,7 @@ export function CastleMapPage() {
           <span className={isActive ? 'text-sm text-green-600' : 'text-sm text-red-600'}>
             {isActive ? 'Live' : 'Offline'}
           </span>
+          <UserMenu />
           <ThemeToggle />
         </div>
       </header>

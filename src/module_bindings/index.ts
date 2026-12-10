@@ -34,20 +34,37 @@ import {
 } from "spacetimedb";
 
 // Import all reducer arg schemas
+import AdminCreateUserReducer from "./admin_create_user_reducer";
+import DevSignInReducer from "./dev_sign_in_reducer";
+import DevSignOutReducer from "./dev_sign_out_reducer";
 import SetCastleOwnerReducer from "./set_castle_owner_reducer";
 import UpsertCastlesReducer from "./upsert_castles_reducer";
 
 // Import all procedure arg schemas
 
 // Import all table schema definitions
+import AppUserRow from "./app_user_table";
 import CastleRow from "./castle_table";
 import CastleStateRow from "./castle_state_table";
 import FactionRow from "./faction_table";
+import MyAdminRow from "./my_admin_table";
+import MyUserRow from "./my_user_table";
 
 /** Type-only namespace exports for generated type groups. */
 
 /** The schema information for all tables in this module. This is defined the same was as the tables would have been defined in the server. */
 const tablesSchema = __schema({
+  appUser: __table({
+    name: 'app_user',
+    indexes: [
+      { accessor: 'id', name: 'app_user_id_idx_btree', algorithm: 'btree', columns: [
+        'id',
+      ] },
+    ],
+    constraints: [
+      { name: 'app_user_id_key', constraint: 'unique', columns: ['id'] },
+    ],
+  }, AppUserRow),
   castle: __table({
     name: 'castle',
     indexes: [
@@ -81,10 +98,27 @@ const tablesSchema = __schema({
       { name: 'faction_id_key', constraint: 'unique', columns: ['id'] },
     ],
   }, FactionRow),
+  myAdmin: __table({
+    name: 'my_admin',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, MyAdminRow),
+  myUser: __table({
+    name: 'my_user',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, MyUserRow),
 });
 
 /** The schema information for all reducers in this module. This is defined the same way as the reducers would have been defined in the server, except the body of the reducer is omitted in code generation. */
 const reducersSchema = __reducers(
+  __reducerSchema("admin_create_user", AdminCreateUserReducer),
+  __reducerSchema("dev_sign_in", DevSignInReducer),
+  __reducerSchema("dev_sign_out", DevSignOutReducer),
   __reducerSchema("set_castle_owner", SetCastleOwnerReducer),
   __reducerSchema("upsert_castles", UpsertCastlesReducer),
 );
