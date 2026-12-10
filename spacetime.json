@@ -1,4 +1,8 @@
 {
+  "dev": {
+    "run": "pnpm run dev"
+  },
   "module-path": "./spacetimedb",
-  "server": "maincloud"
+  "server": "maincloud",
+  "database": "poe-faction-war-zxjy6"
 }

@@ -1,0 +1,11 @@
+minimumReleaseAgeExclude:
+  - '@tanstack/solid-virtual@3.13.61'
+  - '@tanstack/virtual-core@3.20.0'
+permissions:
+  '@tanstack/react-router':
+    skills: false
+  '@tanstack/react-start':
+    skills: [react-start]
+skills:
+  dirs:
+    - .github/skills
