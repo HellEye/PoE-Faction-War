@@ -8,6 +8,7 @@ import {
 import { TanStackRouterDevtools } from '@tanstack/react-router-devtools';
 import appCss from '../index.css?url';
 import { themeInitScript } from '../lib/theme';
+import { AppProviders } from '../features/auth/auth-providers';
 
 export const Route = createRootRoute({
   head: () => ({
@@ -30,7 +31,9 @@ function RootComponent() {
         <HeadContent />
       </head>
       <body className="min-h-screen bg-background text-foreground antialiased">
-        <Outlet />
+        <AppProviders>
+          <Outlet />
+        </AppProviders>
         <TanStackRouterDevtools position="bottom-right" />
         <Scripts />
       </body>

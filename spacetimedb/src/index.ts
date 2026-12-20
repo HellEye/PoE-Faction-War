@@ -45,14 +45,6 @@ const castleState = table(
   }
 );
 
-const admin = table(
-  { name: 'admin' },
-  {
-    identity: t.identity().primaryKey(),
-    role: t.string(),
-  }
-);
-
 const appUser = table(
   { name: 'app_user', public: true },
   {
@@ -68,7 +60,7 @@ const appUser = table(
 );
 
 
-// One app_user can have several identities (dev, and later OAuth providers).
+// One app_user can have several identities. `provider` is the token issuer and `subject` is the JWT sub.
 const userIdentity = table(
   {
     name: 'user_identity',
@@ -84,13 +76,15 @@ const userIdentity = table(
   }
 );
 
-// Which app_user a connection identity is currently acting as.
+// Which app_user a connection identity is currently acting as. Refreshed on every connect,
+// so a role change in SpacetimeAuth applies from the next connection.
 const userSession = table(
   { name: 'user_session' },
   {
     identity: t.identity().primaryKey(),
     userId: t.u64(),
     signedInAt: t.timestamp(),
+    isAdmin: t.bool(),
   }
 );
 
@@ -221,7 +215,6 @@ const spacetimedb = schema({
   faction,
   castle,
   castleState,
-  admin,
   appUser,
   userIdentity,
   userSession,
@@ -237,7 +230,7 @@ const spacetimedb = schema({
 });
 export default spacetimedb;
 
-// Per-caller views: each client only sees its own user and admin row.
+// Per-caller views: each client only sees its own user and, if admin, its own session row.
 export const myUser = spacetimedb.view(
   { name: 'my_user', public: true },
   t.option(appUser.rowType),
@@ -250,8 +243,11 @@ export const myUser = spacetimedb.view(
 
 export const myAdmin = spacetimedb.view(
   { name: 'my_admin', public: true },
-  t.option(admin.rowType),
-  ctx => ctx.db.admin.identity.find(ctx.sender) ?? undefined
+  t.option(userSession.rowType),
+  ctx => {
+    const session = ctx.db.userSession.identity.find(ctx.sender);
+    return session?.isAdmin ? session : undefined;
+  }
 );
 
 // The caller's own reports only, so other players' votes stay private.
@@ -287,8 +283,11 @@ const MICROS_PER_HOUR = 3_600n * 1_000_000n;
 const MICROS_PER_MINUTE = 60n * 1_000_000n;
 const TICK_INTERVAL_MICROS = 5n * 60n * 1_000_000n;
 
-// TODO(auth): hardcoded shared password, remove when OAuth lands (see PLAN.md §7).
-const ADMIN_PASSWORD = 'password123';
+// SpacetimeAuth (hosted OIDC). The client ID is public. It must match src/lib/auth.ts.
+const AUTH_ISSUER = 'https://auth.spacetimedb.com/oidc';
+const AUTH_CLIENT_ID = 'client_035CUVJlJ53SoZTrmbmzMg';
+// Admin access is granted by this role on the SpacetimeAuth account.
+const ADMIN_ROLE = 'admin';
 
 export const init = spacetimedb.init(ctx => {
   for (const f of FACTIONS) {
@@ -297,14 +296,67 @@ export const init = spacetimedb.init(ctx => {
   for (const t of TRUST_TIERS) {
     ctx.db.trustTierWeight.insert(t);
   }
-  // The publisher is the first admin; ctx.sender is the module owner in init.
-  ctx.db.admin.insert({ identity: ctx.sender, role: 'owner' });
   ctx.db.consensusConfig.insert({ id: 0, ...CONSENSUS_CONFIG });
   ctx.db.consensusTickTimer.insert({
     scheduledId: 0n,
     scheduledAt: ScheduleAt.interval(TICK_INTERVAL_MICROS),
   });
 });
+
+// Anonymous connections are allowed because the castle map is public. A token,
+// if present, must come from SpacetimeAuth for this client.
+export const onConnect = spacetimedb.clientConnected(ctx => {
+  const jwt = ctx.senderAuth.jwt;
+  if (!jwt) return;
+  if (jwt.issuer !== AUTH_ISSUER || !jwt.audience.includes(AUTH_CLIENT_ID)) {
+    throw new SenderError('Token was not issued for this app');
+  }
+
+  let link = [...ctx.db.userIdentity.byProviderSubject.filter([jwt.issuer, jwt.subject])][0];
+  if (!link) {
+    const user = ctx.db.appUser.insert({
+      id: 0n,
+      displayName: displayNameFrom(jwt.fullPayload),
+      createdAt: ctx.timestamp,
+      trustTier: 'normal',
+      trustOverride: undefined,
+      banned: false,
+    });
+    link = ctx.db.userIdentity.insert({
+      id: 0n,
+      provider: jwt.issuer,
+      subject: jwt.subject,
+      userId: user.id,
+    });
+  }
+
+  const session = {
+    identity: ctx.sender,
+    userId: link.userId,
+    signedInAt: ctx.timestamp,
+    isAdmin: rolesFrom(jwt.fullPayload).includes(ADMIN_ROLE),
+  };
+  if (ctx.db.userSession.identity.find(ctx.sender)) {
+    ctx.db.userSession.identity.update(session);
+  } else {
+    ctx.db.userSession.insert(session);
+  }
+});
+
+// Only `name` and `preferred_username` are used. Email stays out of the public app_user table.
+function displayNameFrom(payload: Record<string, unknown>): string {
+  for (const key of ['name', 'preferred_username']) {
+    const value = payload[key];
+    if (typeof value === 'string' && value.trim()) return value.trim();
+  }
+  return 'Player';
+}
+
+function rolesFrom(payload: Record<string, unknown>): string[] {
+  const roles = payload['roles'];
+  return Array.isArray(roles) ? roles.filter((r): r is string => typeof r === 'string') : [];
+}
+
 
 type Ctx = ReducerCtx<InferSchema<typeof spacetimedb>>;
 type StateRow = {
@@ -320,7 +372,7 @@ type StateRow = {
 };
 
 function requireAdmin(ctx: Ctx) {
-  if (!ctx.db.admin.identity.find(ctx.sender)) {
+  if (!ctx.db.userSession.identity.find(ctx.sender)?.isAdmin) {
     throw new SenderError('Only admins can do this');
   }
 }
@@ -378,22 +430,6 @@ function applyOwner(
     pendingProgress: 0,
   });
 }
-
-export const adminLogin = spacetimedb.reducer({ password: t.string() }, (ctx, { password }) => {
-  if (password !== ADMIN_PASSWORD) {
-    throw new SenderError('Wrong password');
-  }
-  if (!ctx.db.admin.identity.find(ctx.sender)) {
-    ctx.db.admin.insert({ identity: ctx.sender, role: 'admin' });
-  }
-  audit(ctx, 'admin.login', 'admin', 'Signed in as admin');
-});
-
-export const adminLogout = spacetimedb.reducer(ctx => {
-  if (!ctx.db.admin.identity.find(ctx.sender)) return;
-  ctx.db.admin.identity.delete(ctx.sender);
-  audit(ctx, 'admin.logout', 'admin', 'Signed out of admin');
-});
 
 export const upsertCastles = spacetimedb.reducer(
   { castles: t.array(CastleInput) },
@@ -568,34 +604,6 @@ export const adminDeleteCastleMap = spacetimedb.reducer({ id: t.u64() }, (ctx, {
   audit(ctx, 'map.delete', `map ${id}`, `Deleted map ${existing.name}`);
 });
 
-// Dev stub: creates a user with a `dev` identity. OAuth providers will create
-// identities with their own provider name and subject, linked to the same table.
-export const adminCreateUser = spacetimedb.reducer(
-  { displayName: t.string() },
-  (ctx, { displayName }) => {
-    requireAdmin(ctx);
-    const name = displayName.trim();
-    if (!name) {
-      throw new SenderError('Display name is required');
-    }
-    const user = ctx.db.appUser.insert({
-      id: 0n,
-      displayName: name,
-      createdAt: ctx.timestamp,
-      trustTier: 'normal',
-      trustOverride: undefined,
-      banned: false,
-    });
-    ctx.db.userIdentity.insert({
-      id: 0n,
-      provider: 'dev',
-      subject: user.id.toString(),
-      userId: user.id,
-    });
-    audit(ctx, 'user.create', `user ${user.id}`, `Created ${name}`);
-  }
-);
-
 export const adminSetUserTrust = spacetimedb.reducer(
   { userId: t.u64(), tier: t.string(), override: t.option(t.f64()) },
   (ctx, { userId, tier, override }) => {
@@ -673,24 +681,6 @@ export const adminUpdateConfig = spacetimedb.reducer(
     );
   }
 );
-
-// Dev stub: unauthenticated on purpose so testers can switch between users.
-// Replace with real auth before exposing the app publicly.
-export const devSignIn = spacetimedb.reducer({ userId: t.u64() }, (ctx, { userId }) => {
-  if (!ctx.db.appUser.id.find(userId)) {
-    throw new SenderError(`Unknown user ${userId}`);
-  }
-  const session = { identity: ctx.sender, userId, signedInAt: ctx.timestamp };
-  if (ctx.db.userSession.identity.find(ctx.sender)) {
-    ctx.db.userSession.identity.update(session);
-  } else {
-    ctx.db.userSession.insert(session);
-  }
-});
-
-export const devSignOut = spacetimedb.reducer(ctx => {
-  ctx.db.userSession.identity.delete(ctx.sender);
-});
 
 type ConsensusConfig = typeof CONSENSUS_CONFIG;
 

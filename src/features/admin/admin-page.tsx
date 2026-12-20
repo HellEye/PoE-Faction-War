@@ -1,12 +1,8 @@
 import { useState } from 'react';
 import { Link } from '@tanstack/react-router';
-import { useReducer } from 'spacetimedb/react';
-import { reducers } from '../../module_bindings';
 import { useSession } from '../auth/use-session';
 import { UserMenu } from '../auth/user-menu';
 import { ThemeToggle } from '../../components/theme-toggle';
-import { Button } from '../../../components/ui/button';
-import { LoginForm } from './login-form';
 import { CastlesPanel } from './castles-panel';
 import { UsersPanel } from './users-panel';
 import { ConfigPanel } from './config-panel';
@@ -22,9 +18,8 @@ const TABS = [
 type Tab = (typeof TABS)[number]['id'];
 
 export function AdminPage() {
-  const { isAdmin, ready } = useSession();
+  const { user, isAdmin, ready } = useSession();
   const [tab, setTab] = useState<Tab>('castles');
-  const logout = useReducer(reducers.adminLogout);
 
   return (
     <main className="mx-auto flex max-w-4xl flex-col gap-6 p-6">
@@ -36,11 +31,6 @@ export function AdminPage() {
           </Link>
         </div>
         <div className="flex items-center gap-3">
-          {isAdmin && (
-            <Button size="sm" variant="outline" onClick={() => void logout()}>
-              Sign out of admin
-            </Button>
-          )}
           <UserMenu />
           <ThemeToggle />
         </div>
@@ -49,7 +39,11 @@ export function AdminPage() {
       {!ready ? (
         <p className="text-muted-foreground">Loading…</p>
       ) : !isAdmin ? (
-        <LoginForm />
+        <p className="text-muted-foreground">
+          {user
+            ? 'Your account does not have the admin role.'
+            : 'Sign in with an account that has the admin role.'}
+        </p>
       ) : (
         <>
           <nav className="flex gap-2 border-b">

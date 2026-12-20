@@ -34,10 +34,7 @@ import {
 } from "spacetimedb";
 
 // Import all reducer arg schemas
-import AdminCreateUserReducer from "./admin_create_user_reducer";
 import AdminDeleteCastleMapReducer from "./admin_delete_castle_map_reducer";
-import AdminLoginReducer from "./admin_login_reducer";
-import AdminLogoutReducer from "./admin_logout_reducer";
 import AdminRevertCastleReducer from "./admin_revert_castle_reducer";
 import AdminSetCastleInfoReducer from "./admin_set_castle_info_reducer";
 import AdminSetCastleOwnerReducer from "./admin_set_castle_owner_reducer";
@@ -47,8 +44,6 @@ import AdminSetUserTrustReducer from "./admin_set_user_trust_reducer";
 import AdminUpdateCastleReducer from "./admin_update_castle_reducer";
 import AdminUpdateConfigReducer from "./admin_update_config_reducer";
 import AdminUpsertCastleMapReducer from "./admin_upsert_castle_map_reducer";
-import DevSignInReducer from "./dev_sign_in_reducer";
-import DevSignOutReducer from "./dev_sign_out_reducer";
 import RetractReportReducer from "./retract_report_reducer";
 import SubmitReportReducer from "./submit_report_reducer";
 import UpsertCastlesReducer from "./upsert_castles_reducer";
@@ -215,10 +210,7 @@ const tablesSchema = __schema({
 
 /** The schema information for all reducers in this module. This is defined the same way as the reducers would have been defined in the server, except the body of the reducer is omitted in code generation. */
 const reducersSchema = __reducers(
-  __reducerSchema("admin_create_user", AdminCreateUserReducer),
   __reducerSchema("admin_delete_castle_map", AdminDeleteCastleMapReducer),
-  __reducerSchema("admin_login", AdminLoginReducer),
-  __reducerSchema("admin_logout", AdminLogoutReducer),
   __reducerSchema("admin_revert_castle", AdminRevertCastleReducer),
   __reducerSchema("admin_set_castle_info", AdminSetCastleInfoReducer),
   __reducerSchema("admin_set_castle_owner", AdminSetCastleOwnerReducer),
@@ -228,8 +220,6 @@ const reducersSchema = __reducers(
   __reducerSchema("admin_update_castle", AdminUpdateCastleReducer),
   __reducerSchema("admin_update_config", AdminUpdateConfigReducer),
   __reducerSchema("admin_upsert_castle_map", AdminUpsertCastleMapReducer),
-  __reducerSchema("dev_sign_in", DevSignInReducer),
-  __reducerSchema("dev_sign_out", DevSignOutReducer),
   __reducerSchema("retract_report", RetractReportReducer),
   __reducerSchema("submit_report", SubmitReportReducer),
   __reducerSchema("upsert_castles", UpsertCastlesReducer),

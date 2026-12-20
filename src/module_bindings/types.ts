@@ -10,12 +10,6 @@ import {
   type Infer as __Infer,
 } from "spacetimedb";
 
-export const Admin = __t.object("Admin", {
-  identity: __t.identity(),
-  role: __t.string(),
-});
-export type Admin = __Infer<typeof Admin>;
-
 export const AppUser = __t.object("AppUser", {
   id: __t.u64(),
   displayName: __t.string(),
@@ -160,6 +154,7 @@ export const UserSession = __t.object("UserSession", {
   identity: __t.identity(),
   userId: __t.u64(),
   signedInAt: __t.timestamp(),
+  isAdmin: __t.bool(),
 });
 export type UserSession = __Infer<typeof UserSession>;
 

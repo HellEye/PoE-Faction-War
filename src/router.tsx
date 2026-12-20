@@ -1,7 +1,5 @@
 import { createRouter as createTanStackRouter } from '@tanstack/react-router';
-import { SpacetimeDBProvider } from 'spacetimedb/react';
 import { routeTree } from './routeTree.gen';
-import { connectionBuilder } from './lib/spacetimedb';
 
 export function getRouter() {
   return createTanStackRouter({
@@ -12,11 +10,6 @@ export function getRouter() {
         <h1 className="text-2xl font-semibold">404</h1>
         <p>Page not found</p>
       </div>
-    ),
-    Wrap: ({ children }) => (
-      <SpacetimeDBProvider connectionBuilder={connectionBuilder}>
-        {children}
-      </SpacetimeDBProvider>
     ),
   });
 }

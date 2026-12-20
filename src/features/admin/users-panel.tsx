@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { useReducer, useTable } from 'spacetimedb/react';
 import { reducers, tables } from '../../module_bindings';
 import { Button } from '../../../components/ui/button';
-import { CreateUserForm } from '../auth/create-user-form';
 
 export function UsersPanel() {
   const [users, usersReady] = useTable(tables.appUser);
@@ -14,7 +13,6 @@ export function UsersPanel() {
 
   return (
     <div className="flex flex-col gap-6">
-      <CreateUserForm />
       {sorted.length === 0 ? (
         <p className="text-muted-foreground">No users yet.</p>
       ) : (

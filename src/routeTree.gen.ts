@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as ActivityRouteImport } from './routes/activity'
 import { Route as AdminRouteImport } from './routes/admin'
+import { Route as CallbackRouteImport } from './routes/callback'
 import { Route as CastlesRouteImport } from './routes/castles'
 import { Route as LoginRouteImport } from './routes/login'
 
@@ -30,6 +31,11 @@ const AdminRoute = AdminRouteImport.update({
   path: '/admin',
   getParentRoute: () => rootRouteImport,
 } as any)
+const CallbackRoute = CallbackRouteImport.update({
+  id: '/callback',
+  path: '/callback',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const CastlesRoute = CastlesRouteImport.update({
   id: '/castles',
   path: '/castles',
@@ -45,6 +51,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/activity': typeof ActivityRoute
   '/admin': typeof AdminRoute
+  '/callback': typeof CallbackRoute
   '/castles': typeof CastlesRoute
   '/login': typeof LoginRoute
 }
@@ -52,6 +59,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/activity': typeof ActivityRoute
   '/admin': typeof AdminRoute
+  '/callback': typeof CallbackRoute
   '/castles': typeof CastlesRoute
   '/login': typeof LoginRoute
 }
@@ -60,21 +68,30 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/activity': typeof ActivityRoute
   '/admin': typeof AdminRoute
+  '/callback': typeof CallbackRoute
   '/castles': typeof CastlesRoute
   '/login': typeof LoginRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/activity' | '/admin' | '/castles' | '/login'
+  fullPaths: '/' | '/activity' | '/admin' | '/callback' | '/castles' | '/login'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/activity' | '/admin' | '/castles' | '/login'
-  id: '__root__' | '/' | '/activity' | '/admin' | '/castles' | '/login'
+  to: '/' | '/activity' | '/admin' | '/callback' | '/castles' | '/login'
+  id:
+    | '__root__'
+    | '/'
+    | '/activity'
+    | '/admin'
+    | '/callback'
+    | '/castles'
+    | '/login'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   ActivityRoute: typeof ActivityRoute
   AdminRoute: typeof AdminRoute
+  CallbackRoute: typeof CallbackRoute
   CastlesRoute: typeof CastlesRoute
   LoginRoute: typeof LoginRoute
 }
@@ -102,6 +119,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/callback': {
+      id: '/callback'
+      path: '/callback'
+      fullPath: '/callback'
+      preLoaderRoute: typeof CallbackRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/castles': {
       id: '/castles'
       path: '/castles'
@@ -123,6 +147,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   ActivityRoute: ActivityRoute,
   AdminRoute: AdminRoute,
+  CallbackRoute: CallbackRoute,
   CastlesRoute: CastlesRoute,
   LoginRoute: LoginRoute,
 }

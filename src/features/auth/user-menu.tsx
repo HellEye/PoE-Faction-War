@@ -1,11 +1,10 @@
 import { Link } from '@tanstack/react-router';
-import { useReducer } from 'spacetimedb/react';
-import { reducers } from '../../module_bindings';
+import { useAuth } from 'react-oidc-context';
 import { useSession } from './use-session';
 
 export function UserMenu() {
   const { user, isAdmin, ready } = useSession();
-  const signOut = useReducer(reducers.devSignOut);
+  const auth = useAuth();
 
   if (!ready) return null;
 
@@ -17,6 +16,12 @@ export function UserMenu() {
     );
   }
 
+  // Reloading drops the connection's token, so the next connection is anonymous.
+  const signOut = async () => {
+    await auth.removeUser();
+    window.location.replace('/');
+  };
+
   return (
     <div className="flex items-center gap-3 text-sm">
       <span className="font-medium">{user.displayName}</span>
@@ -27,7 +32,7 @@ export function UserMenu() {
       )}
       <button
         type="button"
-        onClick={() => void signOut().catch(console.error)}
+        onClick={() => void signOut()}
         className="text-muted-foreground hover:text-foreground"
       >
         Sign out

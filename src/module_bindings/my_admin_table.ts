@@ -12,5 +12,7 @@ import {
 
 export default __t.row({
   identity: __t.identity().primaryKey(),
-  role: __t.string(),
+  userId: __t.u64().name("user_id"),
+  signedInAt: __t.timestamp().name("signed_in_at"),
+  isAdmin: __t.bool().name("is_admin"),
 });
