@@ -11,13 +11,14 @@ import {
 } from "spacetimedb";
 
 export default __t.row({
-  castleId: __t.u32().primaryKey().name("castle_id"),
-  ownerFaction: __t.option(__t.u8()).name("owner_faction"),
-  since: __t.option(__t.timestamp()),
-  lastConfirmedAt: __t.option(__t.timestamp()).name("last_confirmed_at"),
-  confidence: __t.string(),
-  contested: __t.bool(),
-  locked: __t.bool(),
-  pendingFaction: __t.option(__t.u8()).name("pending_faction"),
-  pendingProgress: __t.f64().name("pending_progress"),
+  id: __t.u64().primaryKey(),
+  league: __t.string(),
+  index: __t.u32(),
+  faction: __t.string(),
+  account: __t.string(),
+  capturedAt: __t.timestamp().name("captured_at"),
+  relativeStrength: __t.f64().name("relative_strength"),
+  commanders: __t.u32(),
+  flags: __t.array(__t.string()),
+  updatedAt: __t.timestamp().name("updated_at"),
 });

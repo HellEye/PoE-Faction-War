@@ -11,7 +11,6 @@ import {
 } from "spacetimedb";
 
 export default __t.row({
-  id: __t.u8().primaryKey(),
-  name: __t.string(),
+  name: __t.string().primaryKey(),
   color: __t.string(),
 });

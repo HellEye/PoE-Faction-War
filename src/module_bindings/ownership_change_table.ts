@@ -12,9 +12,12 @@ import {
 
 export default __t.row({
   id: __t.u64().primaryKey(),
-  displayName: __t.string().name("display_name"),
-  createdAt: __t.timestamp().name("created_at"),
-  trustTier: __t.string().name("trust_tier"),
-  trustOverride: __t.option(__t.f64()).name("trust_override"),
-  banned: __t.bool(),
+  league: __t.string(),
+  index: __t.u32(),
+  previousFaction: __t.option(__t.string()).name("previous_faction"),
+  faction: __t.string(),
+  account: __t.string(),
+  relativeStrength: __t.f64().name("relative_strength"),
+  capturedAt: __t.timestamp().name("captured_at"),
+  recordedAt: __t.timestamp().name("recorded_at"),
 });

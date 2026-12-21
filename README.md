@@ -1,3 +1,16 @@
+# PoE Faction War
+
+A live map of the PoE2 faction war. The SpacetimeDB module polls the official endgame-castles API every minute and stores the current state, ownership changes, and periodic snapshots. The league is currently fixed to `Conquerors of Wraeclast` (see `src/lib/league.ts` and `spacetimedb/src/index.ts`).
+
+Module environment variables, read via `ctx.env`:
+
+- `CONTACT_EMAIL`: contact address sent in the User-Agent (`faction-war/<APP_VERSION> (contact: <CONTACT_EMAIL>)`)
+- `APP_VERSION`: version string sent in the User-Agent
+
+Commands: `pnpm dev`, `pnpm build`, `pnpm spacetime:publish:local`, `pnpm spacetime:publish`, and `pnpm test` in `spacetimedb/` for the sync logic tests.
+
+---
+
 Get a SpacetimeDB app with TanStack Start running in under 5 minutes.
 
 ## Prerequisites

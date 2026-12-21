@@ -34,195 +34,118 @@ import {
 } from "spacetimedb";
 
 // Import all reducer arg schemas
-import AdminDeleteCastleMapReducer from "./admin_delete_castle_map_reducer";
-import AdminRevertCastleReducer from "./admin_revert_castle_reducer";
-import AdminSetCastleInfoReducer from "./admin_set_castle_info_reducer";
-import AdminSetCastleOwnerReducer from "./admin_set_castle_owner_reducer";
-import AdminSetTierWeightReducer from "./admin_set_tier_weight_reducer";
-import AdminSetUserBannedReducer from "./admin_set_user_banned_reducer";
-import AdminSetUserTrustReducer from "./admin_set_user_trust_reducer";
-import AdminUpdateCastleReducer from "./admin_update_castle_reducer";
-import AdminUpdateConfigReducer from "./admin_update_config_reducer";
-import AdminUpsertCastleMapReducer from "./admin_upsert_castle_map_reducer";
-import RetractReportReducer from "./retract_report_reducer";
-import SubmitReportReducer from "./submit_report_reducer";
-import UpsertCastlesReducer from "./upsert_castles_reducer";
 
 // Import all procedure arg schemas
 
 // Import all table schema definitions
-import AppUserRow from "./app_user_table";
-import AuditLogRow from "./audit_log_table";
 import CastleRow from "./castle_table";
-import CastleEventRow from "./castle_event_table";
-import CastleInfoRow from "./castle_info_table";
-import CastleMapRow from "./castle_map_table";
 import CastleStateRow from "./castle_state_table";
-import ConsensusConfigRow from "./consensus_config_table";
 import FactionRow from "./faction_table";
-import MyAdminRow from "./my_admin_table";
-import MyReportsRow from "./my_reports_table";
-import MyUserRow from "./my_user_table";
-import TrustTierWeightRow from "./trust_tier_weight_table";
+import LeagueRow from "./league_table";
+import OwnershipChangeRow from "./ownership_change_table";
+import SnapshotRow from "./snapshot_table";
+import SnapshotCastleRow from "./snapshot_castle_table";
 
 /** Type-only namespace exports for generated type groups. */
 
 /** The schema information for all tables in this module. This is defined the same was as the tables would have been defined in the server. */
 const tablesSchema = __schema({
-  appUser: __table({
-    name: 'app_user',
-    indexes: [
-      { accessor: 'id', name: 'app_user_id_idx_btree', algorithm: 'btree', columns: [
-        'id',
-      ] },
-    ],
-    constraints: [
-      { name: 'app_user_id_key', constraint: 'unique', columns: ['id'] },
-    ],
-  }, AppUserRow),
-  auditLog: __table({
-    name: 'audit_log',
-    indexes: [
-      { accessor: 'id', name: 'audit_log_id_idx_btree', algorithm: 'btree', columns: [
-        'id',
-      ] },
-    ],
-    constraints: [
-      { name: 'audit_log_id_key', constraint: 'unique', columns: ['id'] },
-    ],
-  }, AuditLogRow),
   castle: __table({
     name: 'castle',
     indexes: [
       { accessor: 'id', name: 'castle_id_idx_btree', algorithm: 'btree', columns: [
         'id',
       ] },
+      { accessor: 'byLeague', name: 'castle_league_idx_btree', algorithm: 'btree', columns: [
+        'league',
+      ] },
     ],
     constraints: [
       { name: 'castle_id_key', constraint: 'unique', columns: ['id'] },
     ],
   }, CastleRow),
-  castleEvent: __table({
-    name: 'castle_event',
-    indexes: [
-      { accessor: 'byCastle', name: 'castle_event_castle_id_idx_btree', algorithm: 'btree', columns: [
-        'castleId',
-      ] },
-      { accessor: 'id', name: 'castle_event_id_idx_btree', algorithm: 'btree', columns: [
-        'id',
-      ] },
-    ],
-    constraints: [
-      { name: 'castle_event_id_key', constraint: 'unique', columns: ['id'] },
-    ],
-  }, CastleEventRow),
-  castleInfo: __table({
-    name: 'castle_info',
-    indexes: [
-      { accessor: 'castleId', name: 'castle_info_castle_id_idx_btree', algorithm: 'btree', columns: [
-        'castleId',
-      ] },
-    ],
-    constraints: [
-      { name: 'castle_info_castle_id_key', constraint: 'unique', columns: ['castleId'] },
-    ],
-  }, CastleInfoRow),
-  castleMap: __table({
-    name: 'castle_map',
-    indexes: [
-      { accessor: 'byCastle', name: 'castle_map_castle_id_idx_btree', algorithm: 'btree', columns: [
-        'castleId',
-      ] },
-      { accessor: 'id', name: 'castle_map_id_idx_btree', algorithm: 'btree', columns: [
-        'id',
-      ] },
-    ],
-    constraints: [
-      { name: 'castle_map_id_key', constraint: 'unique', columns: ['id'] },
-    ],
-  }, CastleMapRow),
   castleState: __table({
     name: 'castle_state',
     indexes: [
-      { accessor: 'castleId', name: 'castle_state_castle_id_idx_btree', algorithm: 'btree', columns: [
-        'castleId',
-      ] },
-    ],
-    constraints: [
-      { name: 'castle_state_castle_id_key', constraint: 'unique', columns: ['castleId'] },
-    ],
-  }, CastleStateRow),
-  consensusConfig: __table({
-    name: 'consensus_config',
-    indexes: [
-      { accessor: 'id', name: 'consensus_config_id_idx_btree', algorithm: 'btree', columns: [
+      { accessor: 'id', name: 'castle_state_id_idx_btree', algorithm: 'btree', columns: [
         'id',
       ] },
+      { accessor: 'byLeague', name: 'castle_state_league_idx_btree', algorithm: 'btree', columns: [
+        'league',
+      ] },
     ],
     constraints: [
-      { name: 'consensus_config_id_key', constraint: 'unique', columns: ['id'] },
+      { name: 'castle_state_id_key', constraint: 'unique', columns: ['id'] },
     ],
-  }, ConsensusConfigRow),
+  }, CastleStateRow),
   faction: __table({
     name: 'faction',
     indexes: [
-      { accessor: 'id', name: 'faction_id_idx_btree', algorithm: 'btree', columns: [
-        'id',
+      { accessor: 'name', name: 'faction_name_idx_btree', algorithm: 'btree', columns: [
+        'name',
       ] },
     ],
     constraints: [
-      { name: 'faction_id_key', constraint: 'unique', columns: ['id'] },
+      { name: 'faction_name_key', constraint: 'unique', columns: ['name'] },
     ],
   }, FactionRow),
-  trustTierWeight: __table({
-    name: 'trust_tier_weight',
+  league: __table({
+    name: 'league',
     indexes: [
-      { accessor: 'tier', name: 'trust_tier_weight_tier_idx_btree', algorithm: 'btree', columns: [
-        'tier',
+      { accessor: 'name', name: 'league_name_idx_btree', algorithm: 'btree', columns: [
+        'name',
       ] },
     ],
     constraints: [
-      { name: 'trust_tier_weight_tier_key', constraint: 'unique', columns: ['tier'] },
+      { name: 'league_name_key', constraint: 'unique', columns: ['name'] },
     ],
-  }, TrustTierWeightRow),
-  myAdmin: __table({
-    name: 'my_admin',
+  }, LeagueRow),
+  ownershipChange: __table({
+    name: 'ownership_change',
     indexes: [
+      { accessor: 'id', name: 'ownership_change_id_idx_btree', algorithm: 'btree', columns: [
+        'id',
+      ] },
+      { accessor: 'byLeague', name: 'ownership_change_league_idx_btree', algorithm: 'btree', columns: [
+        'league',
+      ] },
     ],
     constraints: [
+      { name: 'ownership_change_id_key', constraint: 'unique', columns: ['id'] },
     ],
-  }, MyAdminRow),
-  myReports: __table({
-    name: 'my_reports',
+  }, OwnershipChangeRow),
+  snapshot: __table({
+    name: 'snapshot',
     indexes: [
+      { accessor: 'id', name: 'snapshot_id_idx_btree', algorithm: 'btree', columns: [
+        'id',
+      ] },
+      { accessor: 'byLeague', name: 'snapshot_league_idx_btree', algorithm: 'btree', columns: [
+        'league',
+      ] },
     ],
     constraints: [
+      { name: 'snapshot_id_key', constraint: 'unique', columns: ['id'] },
     ],
-  }, MyReportsRow),
-  myUser: __table({
-    name: 'my_user',
+  }, SnapshotRow),
+  snapshotCastle: __table({
+    name: 'snapshot_castle',
     indexes: [
+      { accessor: 'id', name: 'snapshot_castle_id_idx_btree', algorithm: 'btree', columns: [
+        'id',
+      ] },
+      { accessor: 'bySnapshot', name: 'snapshot_castle_snapshot_id_idx_btree', algorithm: 'btree', columns: [
+        'snapshotId',
+      ] },
     ],
     constraints: [
+      { name: 'snapshot_castle_id_key', constraint: 'unique', columns: ['id'] },
     ],
-  }, MyUserRow),
+  }, SnapshotCastleRow),
 });
 
 /** The schema information for all reducers in this module. This is defined the same way as the reducers would have been defined in the server, except the body of the reducer is omitted in code generation. */
 const reducersSchema = __reducers(
-  __reducerSchema("admin_delete_castle_map", AdminDeleteCastleMapReducer),
-  __reducerSchema("admin_revert_castle", AdminRevertCastleReducer),
-  __reducerSchema("admin_set_castle_info", AdminSetCastleInfoReducer),
-  __reducerSchema("admin_set_castle_owner", AdminSetCastleOwnerReducer),
-  __reducerSchema("admin_set_tier_weight", AdminSetTierWeightReducer),
-  __reducerSchema("admin_set_user_banned", AdminSetUserBannedReducer),
-  __reducerSchema("admin_set_user_trust", AdminSetUserTrustReducer),
-  __reducerSchema("admin_update_castle", AdminUpdateCastleReducer),
-  __reducerSchema("admin_update_config", AdminUpdateConfigReducer),
-  __reducerSchema("admin_upsert_castle_map", AdminUpsertCastleMapReducer),
-  __reducerSchema("retract_report", RetractReportReducer),
-  __reducerSchema("submit_report", SubmitReportReducer),
-  __reducerSchema("upsert_castles", UpsertCastlesReducer),
 );
 
 /** The schema information for all procedures in this module. This is defined the same way as the procedures would have been defined in the server. */

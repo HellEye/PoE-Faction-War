@@ -8,7 +8,7 @@ import {
 import { TanStackRouterDevtools } from '@tanstack/react-router-devtools';
 import appCss from '../index.css?url';
 import { themeInitScript } from '../lib/theme';
-import { AppProviders } from '../features/auth/auth-providers';
+import { AppProviders } from '../features/providers';
 
 export const Route = createRootRoute({
   head: () => ({

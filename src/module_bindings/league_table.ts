@@ -11,10 +11,10 @@ import {
 } from "spacetimedb";
 
 export default __t.row({
-  id: __t.u64().primaryKey(),
-  displayName: __t.string().name("display_name"),
-  createdAt: __t.timestamp().name("created_at"),
-  trustTier: __t.string().name("trust_tier"),
-  trustOverride: __t.option(__t.f64()).name("trust_override"),
-  banned: __t.bool(),
+  name: __t.string().primaryKey(),
+  active: __t.bool(),
+  lastUpdate: __t.option(__t.string()).name("last_update"),
+  lastPolledAt: __t.option(__t.timestamp()).name("last_polled_at"),
+  lastSuccessAt: __t.option(__t.timestamp()).name("last_success_at"),
+  lastError: __t.option(__t.string()).name("last_error"),
 });

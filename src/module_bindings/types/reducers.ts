@@ -6,31 +6,5 @@
 import { type Infer as __Infer } from "spacetimedb";
 
 // Import all reducer arg schemas
-import AdminDeleteCastleMapReducer from "../admin_delete_castle_map_reducer";
-import AdminRevertCastleReducer from "../admin_revert_castle_reducer";
-import AdminSetCastleInfoReducer from "../admin_set_castle_info_reducer";
-import AdminSetCastleOwnerReducer from "../admin_set_castle_owner_reducer";
-import AdminSetTierWeightReducer from "../admin_set_tier_weight_reducer";
-import AdminSetUserBannedReducer from "../admin_set_user_banned_reducer";
-import AdminSetUserTrustReducer from "../admin_set_user_trust_reducer";
-import AdminUpdateCastleReducer from "../admin_update_castle_reducer";
-import AdminUpdateConfigReducer from "../admin_update_config_reducer";
-import AdminUpsertCastleMapReducer from "../admin_upsert_castle_map_reducer";
-import RetractReportReducer from "../retract_report_reducer";
-import SubmitReportReducer from "../submit_report_reducer";
-import UpsertCastlesReducer from "../upsert_castles_reducer";
 
-export type AdminDeleteCastleMapParams = __Infer<typeof AdminDeleteCastleMapReducer>;
-export type AdminRevertCastleParams = __Infer<typeof AdminRevertCastleReducer>;
-export type AdminSetCastleInfoParams = __Infer<typeof AdminSetCastleInfoReducer>;
-export type AdminSetCastleOwnerParams = __Infer<typeof AdminSetCastleOwnerReducer>;
-export type AdminSetTierWeightParams = __Infer<typeof AdminSetTierWeightReducer>;
-export type AdminSetUserBannedParams = __Infer<typeof AdminSetUserBannedReducer>;
-export type AdminSetUserTrustParams = __Infer<typeof AdminSetUserTrustReducer>;
-export type AdminUpdateCastleParams = __Infer<typeof AdminUpdateCastleReducer>;
-export type AdminUpdateConfigParams = __Infer<typeof AdminUpdateConfigReducer>;
-export type AdminUpsertCastleMapParams = __Infer<typeof AdminUpsertCastleMapReducer>;
-export type RetractReportParams = __Infer<typeof RetractReportReducer>;
-export type SubmitReportParams = __Infer<typeof SubmitReportReducer>;
-export type UpsertCastlesParams = __Infer<typeof UpsertCastlesReducer>;
 

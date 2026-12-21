@@ -12,9 +12,13 @@ import {
 
 export default __t.row({
   id: __t.u64().primaryKey(),
-  castleId: __t.u32().name("castle_id"),
-  oldFaction: __t.option(__t.u8()).name("old_faction"),
-  newFaction: __t.option(__t.u8()).name("new_faction"),
-  at: __t.timestamp(),
-  reason: __t.string(),
+  snapshotId: __t.u64().name("snapshot_id"),
+  league: __t.string(),
+  index: __t.u32(),
+  faction: __t.string(),
+  account: __t.string(),
+  capturedAt: __t.timestamp().name("captured_at"),
+  relativeStrength: __t.f64().name("relative_strength"),
+  commanders: __t.u32(),
+  flags: __t.array(__t.string()),
 });

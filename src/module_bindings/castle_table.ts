@@ -11,10 +11,11 @@ import {
 } from "spacetimedb";
 
 export default __t.row({
-  id: __t.u32().primaryKey(),
+  id: __t.u64().primaryKey(),
+  league: __t.string(),
+  index: __t.u32(),
   name: __t.string(),
-  x: __t.f64(),
-  y: __t.f64(),
-  influenceRadius: __t.option(__t.f64()).name("influence_radius"),
-  notes: __t.string(),
+  blockX: __t.i32().name("block_x"),
+  blockY: __t.i32().name("block_y"),
+  adjacentIndices: __t.array(__t.u32()).name("adjacent_indices"),
 });

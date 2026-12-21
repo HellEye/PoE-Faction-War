@@ -4,6 +4,7 @@
   "description": "",
   "scripts": {
     "build": "spacetime build",
+    "test": "node --test src/*.test.ts",
     "publish": "spacetime publish"
   },
   "keywords": [],

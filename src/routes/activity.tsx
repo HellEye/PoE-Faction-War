@@ -1,12 +1,14 @@
-import { ClientOnly, Link, createFileRoute } from '@tanstack/react-router';
+import { ClientOnly, createFileRoute } from '@tanstack/react-router';
 import { useMemo } from 'react';
-import { useSpacetimeDB, useTable } from 'spacetimedb/react';
+import { useTable } from 'spacetimedb/react';
 import { tables } from '../module_bindings';
 import { FactionMark } from '../components/faction-mark';
-import { ThemeToggle } from '../components/theme-toggle';
-import { UserMenu } from '../features/auth/user-menu';
+import { SiteHeader } from '../components/site-header';
+import { LEAGUE } from '../lib/league';
+import { formatTimestamp } from '../features/map/castle-status';
+import { colorForFaction, UNKNOWN_COLOR, useLeagueData } from '../features/map/use-league-data';
 
-const MAX_EVENTS = 100;
+const MAX_CHANGES = 100;
 
 export const Route = createFileRoute('/activity')({
   component: ActivityPage,
@@ -21,39 +23,23 @@ function ActivityPage() {
 }
 
 function ActivityFeed() {
-  const { isActive } = useSpacetimeDB();
-  const [factions, factionsReady] = useTable(tables.faction);
-  const [castles, castlesReady] = useTable(tables.castle);
-  const [events, eventsReady] = useTable(tables.castleEvent);
+  const { factionByName, castleByIndex, ready: leagueReady } = useLeagueData();
+  const [changes, changesReady] = useTable(tables.ownershipChange);
 
-  const factionById = useMemo(() => new Map(factions.map(f => [f.id, f])), [factions]);
-  const castleById = useMemo(() => new Map(castles.map(c => [c.id, c])), [castles]);
   const rows = useMemo(
-    () => [...events].sort((a, b) => (a.id < b.id ? 1 : a.id > b.id ? -1 : 0)).slice(0, MAX_EVENTS),
-    [events]
+    () =>
+      changes
+        .filter(c => c.league === LEAGUE)
+        .sort((a, b) => (a.id < b.id ? 1 : a.id > b.id ? -1 : 0))
+        .slice(0, MAX_CHANGES),
+    [changes]
   );
 
-  const ready = factionsReady && castlesReady && eventsReady;
+  const ready = leagueReady && changesReady;
 
   return (
     <main className="mx-auto max-w-4xl p-6">
-      <header className="mb-6 flex items-baseline justify-between">
-        <div className="flex items-baseline gap-6">
-          <h1 className="text-2xl font-semibold">PoE 2 Faction War</h1>
-          <nav className="flex gap-4 text-sm">
-            <Link to="/" className="text-muted-foreground hover:text-foreground">Map</Link>
-            <Link to="/castles" className="text-muted-foreground hover:text-foreground">Castles</Link>
-            <Link to="/activity" className="font-medium">Activity</Link>
-          </nav>
-        </div>
-        <div className="flex items-center gap-3">
-          <span className={isActive ? 'text-sm text-green-600' : 'text-sm text-red-600'}>
-            {isActive ? 'Live' : 'Offline'}
-          </span>
-          <UserMenu />
-          <ThemeToggle />
-        </div>
-      </header>
+      <SiteHeader current="activity" />
 
       {!ready ? (
         <p className="text-muted-foreground">Loading activity…</p>
@@ -61,37 +47,37 @@ function ActivityFeed() {
         <p className="text-muted-foreground">No ownership changes yet.</p>
       ) : (
         <ul className="divide-y rounded-lg border">
-          {rows.map(event => {
-            const castle = castleById.get(event.castleId);
-            const oldFaction = event.oldFaction !== undefined ? factionById.get(event.oldFaction) : undefined;
-            const newFaction = event.newFaction !== undefined ? factionById.get(event.newFaction) : undefined;
+          {rows.map(change => {
+            const name = castleByIndex.get(change.index)?.name ?? `Castle ${change.index}`;
+            const previous = change.previousFaction;
             return (
-              <li key={event.id.toString()} className="flex flex-col gap-1 p-4 text-sm">
+              <li key={change.id.toString()} className="flex flex-col gap-1 p-4 text-sm">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-medium">{castle?.name ?? `Castle ${event.castleId}`}</span>
+                  <span className="font-medium">{name}</span>
                   <span className="text-muted-foreground">
-                    {oldFaction ? (
+                    {previous !== undefined ? (
                       <span className="inline-flex items-center gap-1">
-                        <FactionMark name={oldFaction.name} color={oldFaction.color} />
-                        {oldFaction.name}
+                        <FactionMark name={previous} color={colorForFaction(previous, factionByName)} />
+                        {previous}
                       </span>
                     ) : (
-                      'Unknown'
+                      'Unclaimed'
                     )}
                     {' → '}
                   </span>
-                  {newFaction ? (
-                    <span className="inline-flex items-center gap-1">
-                      <FactionMark name={newFaction.name} color={newFaction.color} />
-                      {newFaction.name}
-                    </span>
-                  ) : (
-                    <span className="text-muted-foreground">Unknown</span>
-                  )}
+                  <span className="inline-flex items-center gap-1">
+                    <FactionMark
+                      name={change.faction}
+                      color={factionByName.get(change.faction)?.color ?? UNKNOWN_COLOR}
+                    />
+                    {change.faction}
+                  </span>
                 </div>
-                <div className="flex gap-3 text-xs text-muted-foreground">
-                  <span>{formatTimestamp(event.at)}</span>
-                  <span className="capitalize">{event.reason}</span>
+                <div className="flex flex-wrap gap-3 text-xs text-muted-foreground">
+                  <span>{change.account || 'Unknown account'}</span>
+                  <span>Strength {(change.relativeStrength * 100).toFixed(1)}%</span>
+                  <span>Captured {formatTimestamp(change.capturedAt)}</span>
+                  <span>Recorded {formatTimestamp(change.recordedAt)}</span>
                 </div>
               </li>
             );
@@ -100,8 +86,4 @@ function ActivityFeed() {
       )}
     </main>
   );
-}
-
-function formatTimestamp(ts: { microsSinceUnixEpoch: bigint }): string {
-  return new Date(Number(ts.microsSinceUnixEpoch / 1000n)).toLocaleString();
 }

@@ -10,151 +10,86 @@ import {
   type Infer as __Infer,
 } from "spacetimedb";
 
-export const AppUser = __t.object("AppUser", {
-  id: __t.u64(),
-  displayName: __t.string(),
-  createdAt: __t.timestamp(),
-  trustTier: __t.string(),
-  trustOverride: __t.option(__t.f64()),
-  banned: __t.bool(),
-});
-export type AppUser = __Infer<typeof AppUser>;
-
-export const AuditLog = __t.object("AuditLog", {
-  id: __t.u64(),
-  at: __t.timestamp(),
-  actor: __t.identity(),
-  action: __t.string(),
-  target: __t.string(),
-  summary: __t.string(),
-});
-export type AuditLog = __Infer<typeof AuditLog>;
-
 export const Castle = __t.object("Castle", {
-  id: __t.u32(),
+  id: __t.u64(),
+  league: __t.string(),
+  index: __t.u32(),
   name: __t.string(),
-  x: __t.f64(),
-  y: __t.f64(),
-  influenceRadius: __t.option(__t.f64()),
-  notes: __t.string(),
+  blockX: __t.i32(),
+  blockY: __t.i32(),
+  adjacentIndices: __t.array(__t.u32()),
 });
 export type Castle = __Infer<typeof Castle>;
 
-export const CastleEvent = __t.object("CastleEvent", {
-  id: __t.u64(),
-  castleId: __t.u32(),
-  oldFaction: __t.option(__t.u8()),
-  newFaction: __t.option(__t.u8()),
-  at: __t.timestamp(),
-  reason: __t.string(),
-});
-export type CastleEvent = __Infer<typeof CastleEvent>;
-
-export const CastleInfo = __t.object("CastleInfo", {
-  castleId: __t.u32(),
-  info: __t.string(),
-});
-export type CastleInfo = __Infer<typeof CastleInfo>;
-
-export const CastleInput = __t.object("CastleInput", {
-  id: __t.u32(),
-  name: __t.string(),
-  x: __t.f64(),
-  y: __t.f64(),
-  notes: __t.string(),
-});
-export type CastleInput = __Infer<typeof CastleInput>;
-
-export const CastleMap = __t.object("CastleMap", {
-  id: __t.u64(),
-  castleId: __t.u32(),
-  name: __t.string(),
-  bonusText: __t.string(),
-  tags: __t.array(__t.string()),
-  sort: __t.u32(),
-});
-export type CastleMap = __Infer<typeof CastleMap>;
-
 export const CastleState = __t.object("CastleState", {
-  castleId: __t.u32(),
-  ownerFaction: __t.option(__t.u8()),
-  since: __t.option(__t.timestamp()),
-  lastConfirmedAt: __t.option(__t.timestamp()),
-  confidence: __t.string(),
-  contested: __t.bool(),
-  locked: __t.bool(),
-  pendingFaction: __t.option(__t.u8()),
-  pendingProgress: __t.f64(),
+  id: __t.u64(),
+  league: __t.string(),
+  index: __t.u32(),
+  faction: __t.string(),
+  account: __t.string(),
+  capturedAt: __t.timestamp(),
+  relativeStrength: __t.f64(),
+  commanders: __t.u32(),
+  flags: __t.array(__t.string()),
+  updatedAt: __t.timestamp(),
 });
 export type CastleState = __Infer<typeof CastleState>;
 
-export const ConsensusConfig = __t.object("ConsensusConfig", {
-  id: __t.u8(),
-  quorum: __t.u32(),
-  ttlHours: __t.u32(),
-  marginRatio: __t.f64(),
-  maxVoteShare: __t.f64(),
-  reportsPerMinute: __t.u32(),
-});
-export type ConsensusConfig = __Infer<typeof ConsensusConfig>;
-
-export const ConsensusTickTimer = __t.object("ConsensusTickTimer", {
-  scheduledId: __t.u64(),
-  scheduledAt: __t.scheduleAt(),
-});
-export type ConsensusTickTimer = __Infer<typeof ConsensusTickTimer>;
-
 export const Faction = __t.object("Faction", {
-  id: __t.u8(),
   name: __t.string(),
   color: __t.string(),
 });
 export type Faction = __Infer<typeof Faction>;
 
-export const MyAdmin = __t.object("MyAdmin", {});
-export type MyAdmin = __Infer<typeof MyAdmin>;
-
-export const MyReports = __t.object("MyReports", {});
-export type MyReports = __Infer<typeof MyReports>;
-
-export const MyUser = __t.object("MyUser", {});
-export type MyUser = __Infer<typeof MyUser>;
-
-export const RateLimit = __t.object("RateLimit", {
-  identity: __t.identity(),
-  windowStartedAt: __t.timestamp(),
-  count: __t.u32(),
+export const League = __t.object("League", {
+  name: __t.string(),
+  active: __t.bool(),
+  lastUpdate: __t.option(__t.string()),
+  lastPolledAt: __t.option(__t.timestamp()),
+  lastSuccessAt: __t.option(__t.timestamp()),
+  lastError: __t.option(__t.string()),
 });
-export type RateLimit = __Infer<typeof RateLimit>;
+export type League = __Infer<typeof League>;
 
-export const Report = __t.object("Report", {
+export const OwnershipChange = __t.object("OwnershipChange", {
   id: __t.u64(),
-  castleId: __t.u32(),
-  reporter: __t.identity(),
-  claimedFaction: __t.u8(),
-  createdAt: __t.timestamp(),
+  league: __t.string(),
+  index: __t.u32(),
+  previousFaction: __t.option(__t.string()),
+  faction: __t.string(),
+  account: __t.string(),
+  relativeStrength: __t.f64(),
+  capturedAt: __t.timestamp(),
+  recordedAt: __t.timestamp(),
 });
-export type Report = __Infer<typeof Report>;
+export type OwnershipChange = __Infer<typeof OwnershipChange>;
 
-export const TrustTierWeight = __t.object("TrustTierWeight", {
-  tier: __t.string(),
-  weight: __t.f64(),
+export const PollTimer = __t.object("PollTimer", {
+  scheduledId: __t.u64(),
+  scheduledAt: __t.scheduleAt(),
 });
-export type TrustTierWeight = __Infer<typeof TrustTierWeight>;
+export type PollTimer = __Infer<typeof PollTimer>;
 
-export const UserIdentity = __t.object("UserIdentity", {
+export const Snapshot = __t.object("Snapshot", {
   id: __t.u64(),
-  provider: __t.string(),
-  subject: __t.string(),
-  userId: __t.u64(),
+  league: __t.string(),
+  takenAt: __t.timestamp(),
+  lastUpdate: __t.string(),
+  castleCount: __t.u32(),
 });
-export type UserIdentity = __Infer<typeof UserIdentity>;
+export type Snapshot = __Infer<typeof Snapshot>;
 
-export const UserSession = __t.object("UserSession", {
-  identity: __t.identity(),
-  userId: __t.u64(),
-  signedInAt: __t.timestamp(),
-  isAdmin: __t.bool(),
+export const SnapshotCastle = __t.object("SnapshotCastle", {
+  id: __t.u64(),
+  snapshotId: __t.u64(),
+  league: __t.string(),
+  index: __t.u32(),
+  faction: __t.string(),
+  account: __t.string(),
+  capturedAt: __t.timestamp(),
+  relativeStrength: __t.f64(),
+  commanders: __t.u32(),
+  flags: __t.array(__t.string()),
 });
-export type UserSession = __Infer<typeof UserSession>;
+export type SnapshotCastle = __Infer<typeof SnapshotCastle>;
 

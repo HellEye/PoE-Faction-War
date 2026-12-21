@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { select } from 'd3-selection';
 import { zoom as d3Zoom, zoomIdentity, type ZoomBehavior, type ZoomTransform } from 'd3-zoom';
-import { Clock, Lock, TriangleAlert } from 'lucide-react';
+import { Droplet, TriangleAlert } from 'lucide-react';
 import type { Bounds } from './geometry';
 import type { ResolvedLandscapeFeature } from './landscape';
 
@@ -13,16 +13,15 @@ export type MapLayer = {
 };
 
 export type MapMarker = {
+  // The castle's API index.
   id: number;
   name: string;
   x: number;
   y: number;
   color: string;
   icon?: string;
-  contested: boolean;
-  locked: boolean;
-  stale: boolean;
-  pending?: { color: string; progress: number };
+  underAttack: boolean;
+  bloodMoon: boolean;
 };
 
 type CastleMapProps = {
@@ -226,24 +225,17 @@ type CastleMarkerProps = {
 
 function CastleMarker({ marker, selected, onSelect }: CastleMarkerProps) {
   const { x, y } = marker;
-  const pendingCircumference = 2 * Math.PI * (MARKER_RADIUS + 3);
   const flags: { key: string; node: ReactNode }[] = [];
-  if (marker.contested) {
+  if (marker.underAttack) {
     flags.push({
-      key: 'contested',
+      key: 'under-attack',
       node: <TriangleAlert width={FLAG_SIZE} height={FLAG_SIZE} stroke="#f59e0b" />,
     });
   }
-  if (marker.locked) {
+  if (marker.bloodMoon) {
     flags.push({
-      key: 'locked',
-      node: <Lock width={FLAG_SIZE} height={FLAG_SIZE} stroke="#94a3b8" />,
-    });
-  }
-  if (marker.stale) {
-    flags.push({
-      key: 'stale',
-      node: <Clock width={FLAG_SIZE} height={FLAG_SIZE} stroke="#ef4444" />,
+      key: 'blood-moon',
+      node: <Droplet width={FLAG_SIZE} height={FLAG_SIZE} stroke="#ef4444" />,
     });
   }
 
@@ -258,18 +250,6 @@ function CastleMarker({ marker, selected, onSelect }: CastleMarkerProps) {
       <circle cx={x} cy={y} r={MARKER_RADIUS + 6} fill="transparent" />
       {selected && (
         <circle cx={x} cy={y} r={MARKER_RADIUS + 4} fill="none" stroke="#ffffff" strokeWidth={2} />
-      )}
-      {marker.pending && (
-        <circle
-          cx={x}
-          cy={y}
-          r={MARKER_RADIUS + 3}
-          fill="none"
-          stroke={marker.pending.color}
-          strokeWidth={2}
-          strokeDasharray={`${Math.max(0, Math.min(1, marker.pending.progress)) * pendingCircumference} ${pendingCircumference}`}
-          transform={`rotate(-90 ${x} ${y})`}
-        />
       )}
       {marker.icon ? (
         <image

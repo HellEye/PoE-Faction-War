@@ -10,8 +10,10 @@ import {
   type Infer as __Infer,
 } from "spacetimedb";
 
-export default {
-  userId: __t.u64(),
-  tier: __t.string(),
-  override: __t.option(__t.f64()),
-};
+export default __t.row({
+  id: __t.u64().primaryKey(),
+  league: __t.string(),
+  takenAt: __t.timestamp().name("taken_at"),
+  lastUpdate: __t.string().name("last_update"),
+  castleCount: __t.u32().name("castle_count"),
+});
