@@ -4,6 +4,7 @@ import { SiteHeader } from '../components/site-header';
 import { FactionMark } from '../components/faction-mark';
 import { colorForFaction, useLeagueData } from '../features/map/use-league-data';
 import { formatFlags, formatTimestamp, isBloodMoon, isUnderAttack } from '../features/map/castle-status';
+import { CastleLink } from '../features/map/castle-link';
 
 export const Route = createFileRoute('/castles')({
   component: CastlesPage,
@@ -144,7 +145,11 @@ function CastleList() {
                   return (
                     <tr key={castle.index} className="border-b">
                       <td className="py-2 pr-4 tabular-nums">{castle.index}</td>
-                      <td className="py-2 pr-4">{castle.name}</td>
+                      <td className="py-2 pr-4">
+                        <CastleLink castleId={castle.index} className="hover:underline">
+                          {castle.name}
+                        </CastleLink>
+                      </td>
                       <td className="py-2 pr-4">
                         {state ? (
                           <span className="inline-flex items-center gap-2">

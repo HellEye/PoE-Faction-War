@@ -3,6 +3,7 @@ import type { Bounds } from './geometry';
 import type { ResolvedLandscapeFeature } from './landscape';
 import type { MapConnection, MapLayer, MapMarker } from './map-types';
 import { MapScene } from './render/map-scene';
+import { MapControls } from './map-controls';
 
 type CastleMapProps = {
   bounds: Bounds;
@@ -11,6 +12,8 @@ type CastleMapProps = {
   connections: MapConnection[];
   markers: MapMarker[];
   selectedId: number | null;
+  // Castle to center on. The camera moves once per distinct id, so later data updates don't re-center the map.
+  focusId: number | null;
   onSelect: (id: number | null) => void;
 };
 
@@ -21,10 +24,12 @@ export function CastleMap({
   connections,
   markers,
   selectedId,
+  focusId,
   onSelect,
 }: CastleMapProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [scene, setScene] = useState<MapScene | null>(null);
+  const focusedRef = useRef<number | null>(null);
 
   useEffect(() => {
     const container = containerRef.current;
@@ -90,18 +95,26 @@ export function CastleMap({
     scene?.setSelected(selectedId);
   }, [scene, selectedId]);
 
+  useEffect(() => {
+    if (focusId === null) {
+      focusedRef.current = null;
+      return;
+    }
+    if (!scene || focusedRef.current === focusId) return;
+    const marker = markers.find(m => m.id === focusId);
+    if (!marker) return;
+    focusedRef.current = focusId;
+    scene.focusPoint(marker.x, marker.y);
+  }, [scene, focusId, markers]);
+
   return (
-    <div
-      ref={containerRef}
-      className="relative h-full w-full cursor-grab overflow-hidden rounded-lg border bg-muted/30 active:cursor-grabbing"
-    >
-      <button
-        type="button"
-        onClick={() => scene?.resetView()}
-        className="absolute right-3 top-3 z-10 rounded-md border bg-background/90 px-3 py-1 text-sm shadow-sm hover:bg-background"
-      >
-        Reset view
-      </button>
+    <div ref={containerRef} className="relative h-full w-full overflow-hidden bg-muted/30">
+      <MapControls
+        onZoomIn={() => scene?.zoomIn()}
+        onZoomOut={() => scene?.zoomOut()}
+        onReset={() => scene?.resetView()}
+        onPan={direction => scene?.pan(direction)}
+      />
     </div>
   );
 }

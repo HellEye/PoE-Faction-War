@@ -1,4 +1,5 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
+import { BookOpen, Castle, Swords } from 'lucide-react';
 import type { MultiPolygon } from 'polygon-clipping';
 import { SiteHeader } from '../../components/site-header';
 import { FactionMark } from '../../components/faction-mark';
@@ -14,6 +15,8 @@ import { useMapStore } from './store';
 import { FactionStrengthCompact } from '../factions/faction-strength-compact';
 import { castlesForStrengthView, computeFactionStrength } from '../factions/faction-strength';
 import { useStrengthViewStore } from '../factions/strength-view-store';
+import { FloatingPanels, type FloatingPanel } from './floating-panels';
+import { usePanelStore } from './panel-store';
 
 const MAP_PADDING = 100;
 // The API gives small block coordinates; scale them to the landscape's map units.
@@ -30,10 +33,13 @@ function toAtlasSpace(blockX: number, blockY: number): { x: number; y: number } 
   return { x: x * cos + y * sin, y: -x * sin + y * cos };
 }
 
-export function CastleMapPage() {
+export function CastleMapPage({ focusCastleId }: { focusCastleId: number | null }) {
   const { factions, castles, castleByIndex, stateByIndex, factionByName, ready } = useLeagueData();
   const selectedIndex = useMapStore(s => s.selectedCastleId);
   const selectCastle = useMapStore(s => s.selectCastle);
+  useEffect(() => {
+    if (focusCastleId !== null) selectCastle(focusCastleId);
+  }, [focusCastleId, selectCastle]);
 
   const landscape = useMemo(() => resolveLandscape(), []);
 
@@ -159,17 +165,88 @@ export function CastleMapPage() {
 
   const castleNameByIndex = (index: number) => castleByIndex.get(index)?.name ?? `Castle ${index}`;
 
+  // Selecting a castle always shows its details. Closing the panel is left to the user until the next pick.
+  const setPanelOpen = usePanelStore(s => s.setPanelOpen);
+  useEffect(() => {
+    if (selectedIndex !== null) setPanelOpen('castle', true);
+  }, [selectedIndex, setPanelOpen]);
+
+  const panels: FloatingPanel[] = [
+    {
+      id: 'castle',
+      label: 'Selected castle',
+      icon: Castle,
+      content: selectedCastle ? (
+        <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-2">
+          <dt className="text-muted-foreground">Name</dt>
+          <dd>{selectedCastle.name}</dd>
+          <dt className="text-muted-foreground">Owner</dt>
+          <dd>
+            {selectedState ? (
+              <span className="inline-flex items-center gap-2">
+                <FactionMark name={selectedState.faction} color={selectedOwner?.color ?? UNKNOWN_COLOR} />
+                {selectedState.faction}
+              </span>
+            ) : (
+              'Unknown'
+            )}
+          </dd>
+          <dt className="text-muted-foreground">Account</dt>
+          <dd>{selectedState?.account || '—'}</dd>
+          <dt className="text-muted-foreground">Captured</dt>
+          <dd>{formatTimestamp(selectedState?.capturedAt)}</dd>
+          <dt className="text-muted-foreground">Strength</dt>
+          <dd>{selectedState ? `${(selectedState.relativeStrength * 100).toFixed(1)}%` : '—'}</dd>
+          <dt className="text-muted-foreground">Commanders</dt>
+          <dd>{selectedState?.commanders ?? '—'}</dd>
+          <dt className="text-muted-foreground">Flags</dt>
+          <dd>{formatFlags(selectedState?.flags ?? [])}</dd>
+          <dt className="text-muted-foreground">Adjacent</dt>
+          <dd>
+            {selectedCastle.adjacentIndices.length > 0
+              ? selectedCastle.adjacentIndices.map(castleNameByIndex).join(', ')
+              : '—'}
+          </dd>
+        </dl>
+      ) : (
+        <p className="text-muted-foreground">Select a castle on the map.</p>
+      ),
+    },
+    {
+      id: 'strength',
+      label: 'Faction strength',
+      icon: Swords,
+      content: <FactionStrengthCompact overview={strengthOverview} frontlineOnly={frontlineOnly} />,
+    },
+    {
+      id: 'key',
+      label: 'Key',
+      icon: BookOpen,
+      content: (
+        <ul className="flex flex-col gap-1 text-muted-foreground">
+          <li>Amber triangle: under attack</li>
+          <li>Red drop: blood moon</li>
+          <li>Gray area: beyond the castle's influence</li>
+          <li>Solid line: adjacent castles, same faction</li>
+          <li>Dashed line: adjacent castles, different faction</li>
+        </ul>
+      ),
+    },
+  ];
+
   return (
-    <main className="mx-auto flex min-h-screen max-w-7xl flex-col gap-4 p-6 lg:h-screen">
-      <SiteHeader current="map" />
+    <main className="flex h-svh flex-col">
+      <div className="mx-auto w-full max-w-7xl px-6 pt-6">
+        <SiteHeader current="map" className="mb-4" />
+      </div>
 
       {!ready ? (
-        <p className="text-muted-foreground">Loading map…</p>
+        <p className="px-6 text-muted-foreground">Loading map…</p>
       ) : !bounds ? (
-        <p className="text-muted-foreground">No castles yet.</p>
+        <p className="px-6 text-muted-foreground">No castles yet.</p>
       ) : (
-        <div className="grid min-h-0 flex-1 gap-4 lg:grid-cols-[minmax(0,1fr)_280px]">
-          <div className="h-[55svh] min-h-[320px] lg:h-auto lg:min-h-[400px]">
+        <div className="relative min-h-0 flex-1">
+          <div className="absolute inset-0">
             <CastleMap
               bounds={bounds}
               landscape={landscape}
@@ -177,84 +254,11 @@ export function CastleMapPage() {
               connections={connections}
               markers={markers}
               selectedId={selectedIndex}
+              focusId={focusCastleId}
               onSelect={selectCastle}
             />
           </div>
-
-          {/* Below lg the selected castle becomes a bottom sheet, hidden until a castle is picked. */}
-          <aside
-            className={`flex flex-col gap-6 overflow-y-auto text-sm lg:min-h-0 ${
-              selectedCastle
-                ? 'max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:z-20 max-lg:max-h-[50svh] max-lg:rounded-t-2xl max-lg:border-t max-lg:bg-background max-lg:p-4 max-lg:shadow-2xl'
-                : 'max-lg:hidden'
-            }`}
-          >
-            <section className="rounded-lg border p-4">
-              <div className="mb-3 flex items-center justify-between">
-                <h2 className="font-semibold">Selected castle</h2>
-                {selectedCastle && (
-                  <button
-                    type="button"
-                    onClick={() => selectCastle(null)}
-                    className="text-xs text-muted-foreground underline hover:text-foreground lg:hidden"
-                  >
-                    Close
-                  </button>
-                )}
-              </div>
-              {selectedCastle ? (
-                <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-2">
-                  <dt className="text-muted-foreground">Name</dt>
-                  <dd>{selectedCastle.name}</dd>
-                  <dt className="text-muted-foreground">Owner</dt>
-                  <dd>
-                    {selectedState ? (
-                      <span className="inline-flex items-center gap-2">
-                        <FactionMark
-                          name={selectedState.faction}
-                          color={selectedOwner?.color ?? UNKNOWN_COLOR}
-                        />
-                        {selectedState.faction}
-                      </span>
-                    ) : (
-                      'Unknown'
-                    )}
-                  </dd>
-                  <dt className="text-muted-foreground">Account</dt>
-                  <dd>{selectedState?.account || '—'}</dd>
-                  <dt className="text-muted-foreground">Captured</dt>
-                  <dd>{formatTimestamp(selectedState?.capturedAt)}</dd>
-                  <dt className="text-muted-foreground">Strength</dt>
-                  <dd>{selectedState ? `${(selectedState.relativeStrength * 100).toFixed(1)}%` : '—'}</dd>
-                  <dt className="text-muted-foreground">Commanders</dt>
-                  <dd>{selectedState?.commanders ?? '—'}</dd>
-                  <dt className="text-muted-foreground">Flags</dt>
-                  <dd>{formatFlags(selectedState?.flags ?? [])}</dd>
-                  <dt className="text-muted-foreground">Adjacent</dt>
-                  <dd>
-                    {selectedCastle.adjacentIndices.length > 0
-                      ? selectedCastle.adjacentIndices.map(castleNameByIndex).join(', ')
-                      : '—'}
-                  </dd>
-                </dl>
-              ) : (
-                <p className="text-muted-foreground">Select a castle on the map.</p>
-              )}
-            </section>
-
-            <FactionStrengthCompact overview={strengthOverview} frontlineOnly={frontlineOnly} />
-
-            <section className="rounded-lg border p-4 max-lg:hidden">
-              <h2 className="mb-3 font-semibold">Key</h2>
-              <ul className="flex flex-col gap-1 text-muted-foreground">
-                <li>Amber triangle: under attack</li>
-                <li>Red drop: blood moon</li>
-                <li>Gray area: beyond the castle's influence</li>
-                <li>Solid line: adjacent castles, same faction</li>
-                <li>Dashed line: adjacent castles, different faction</li>
-              </ul>
-            </section>
-          </aside>
+          <FloatingPanels panels={panels} />
         </div>
       )}
     </main>

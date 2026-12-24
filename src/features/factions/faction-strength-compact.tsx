@@ -13,11 +13,8 @@ export function FactionStrengthCompact({
   const exposed = frontlineOnly ? mostExposed(overview.rows) : [];
 
   return (
-    <section className="rounded-lg border p-4">
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-x-2 gap-y-2">
-        <h2 className="font-semibold">Faction strength</h2>
-        <FrontlineToggle className="text-xs" />
-      </div>
+    <div>
+      <FrontlineToggle className="mb-3 text-xs" />
       <StrengthBar overview={overview} className="h-3 rounded-full border bg-card" />
       <ul className="mt-3 flex flex-col gap-2">
         {overview.rows.map(row => (
@@ -43,6 +40,6 @@ export function FactionStrengthCompact({
           Unknown: {overview.unknown}
         </div>
       )}
-    </section>
+    </div>
   );
 }

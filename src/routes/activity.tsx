@@ -1,4 +1,4 @@
-import { ClientOnly, createFileRoute } from '@tanstack/react-router';
+import { ClientOnly, createFileRoute, Link } from '@tanstack/react-router';
 import { useMemo } from 'react';
 import { useTable } from 'spacetimedb/react';
 import { tables } from '../module_bindings';
@@ -6,6 +6,7 @@ import { FactionMark } from '../components/faction-mark';
 import { SiteHeader } from '../components/site-header';
 import { LEAGUE } from '../lib/league';
 import { formatTimestamp } from '../features/map/castle-status';
+import { castleMapLink } from '../features/map/castle-link';
 import { colorForFaction, UNKNOWN_COLOR, useLeagueData } from '../features/map/use-league-data';
 
 const MAX_CHANGES = 100;
@@ -51,34 +52,39 @@ function ActivityFeed() {
             const name = castleByIndex.get(change.index)?.name ?? `Castle ${change.index}`;
             const previous = change.previousFaction;
             return (
-              <li key={change.id.toString()} className="flex flex-col gap-1 p-4 text-sm">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-medium">{name}</span>
-                  <span className="text-muted-foreground">
-                    {previous !== undefined ? (
-                      <span className="inline-flex items-center gap-1">
-                        <FactionMark name={previous} color={colorForFaction(previous, factionByName)} />
-                        {previous}
-                      </span>
-                    ) : (
-                      'Unclaimed'
-                    )}
-                    {' → '}
-                  </span>
-                  <span className="inline-flex items-center gap-1">
-                    <FactionMark
-                      name={change.faction}
-                      color={factionByName.get(change.faction)?.color ?? UNKNOWN_COLOR}
-                    />
-                    {change.faction}
-                  </span>
-                </div>
-                <div className="flex flex-wrap gap-3 text-xs text-muted-foreground">
-                  <span>{change.account || 'Unknown account'}</span>
-                  <span>Strength {(change.relativeStrength * 100).toFixed(1)}%</span>
-                  <span>Captured {formatTimestamp(change.capturedAt)}</span>
-                  <span>Recorded {formatTimestamp(change.recordedAt)}</span>
-                </div>
+              <li key={change.id.toString()}>
+                <Link
+                  {...castleMapLink(change.index)}
+                  className="flex flex-col gap-1 p-4 text-sm transition-colors hover:bg-muted/50"
+                >
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-medium">{name}</span>
+                    <span className="text-muted-foreground">
+                      {previous !== undefined ? (
+                        <span className="inline-flex items-center gap-1">
+                          <FactionMark name={previous} color={colorForFaction(previous, factionByName)} />
+                          {previous}
+                        </span>
+                      ) : (
+                        'Unclaimed'
+                      )}
+                      {' → '}
+                    </span>
+                    <span className="inline-flex items-center gap-1">
+                      <FactionMark
+                        name={change.faction}
+                        color={factionByName.get(change.faction)?.color ?? UNKNOWN_COLOR}
+                      />
+                      {change.faction}
+                    </span>
+                  </div>
+                  <div className="flex flex-wrap gap-3 text-xs text-muted-foreground">
+                    <span>{change.account || 'Unknown account'}</span>
+                    <span>Strength {(change.relativeStrength * 100).toFixed(1)}%</span>
+                    <span>Captured {formatTimestamp(change.capturedAt)}</span>
+                    <span>Recorded {formatTimestamp(change.recordedAt)}</span>
+                  </div>
+                </Link>
               </li>
             );
           })}

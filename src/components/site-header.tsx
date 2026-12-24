@@ -12,10 +12,10 @@ const LINKS: { page: Page; to: '/' | '/castles' | '/factions' | '/activity'; lab
   { page: 'activity', to: '/activity', label: 'Activity' },
 ];
 
-export function SiteHeader({ current }: { current: Page }) {
+export function SiteHeader({ current, className = 'mb-6' }: { current: Page; className?: string }) {
   const { isActive } = useSpacetimeDB();
   return (
-    <header className="mb-6 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-3">
+    <header className={`${className} flex flex-wrap items-baseline justify-between gap-x-6 gap-y-3`}>
       <div className="flex flex-wrap items-baseline gap-6">
         <h1 className="text-2xl font-semibold">PoE 2 Faction War</h1>
         <nav className="flex gap-4 text-sm">
