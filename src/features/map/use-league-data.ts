@@ -4,6 +4,7 @@ import { tables } from '../../module_bindings';
 import type { Castle } from '../../module_bindings/types';
 import { LEAGUE } from '../../lib/league';
 import { computeFrontlineIndices } from './frontline';
+import type { StrengthPoint } from './strength-trend';
 
 export const UNKNOWN_COLOR = '#64748b';
 
@@ -14,6 +15,7 @@ export function useLeagueData() {
   const [factions, factionsReady] = useTable(tables.faction);
   const [castles, castlesReady] = useTable(tables.castle);
   const [states, statesReady] = useTable(tables.castleState);
+  const [samples, samplesReady] = useTable(tables.castleStrengthSample);
 
   const leagueCastles = useMemo(() => castles.filter(c => c.league === LEAGUE), [castles]);
   const stateByIndex = useMemo(
@@ -30,6 +32,18 @@ export function useLeagueData() {
   );
   const castleByIndex = useMemo(() => new Map(decoratedCastles.map(c => [c.index, c])), [decoratedCastles]);
   const factionByName = useMemo(() => new Map(factions.map(f => [f.name, f])), [factions]);
+  // Sample history per castle, oldest first. Used for strength trends.
+  const samplesByIndex = useMemo(() => {
+    const byIndex = new Map<number, StrengthPoint[]>();
+    for (const sample of samples) {
+      if (sample.league !== LEAGUE) continue;
+      const points = byIndex.get(sample.index) ?? [];
+      points.push({ atMicros: Number(sample.sampledAt.microsSinceUnixEpoch), strength: sample.relativeStrength });
+      byIndex.set(sample.index, points);
+    }
+    for (const points of byIndex.values()) points.sort((a, b) => a.atMicros - b.atMicros);
+    return byIndex;
+  }, [samples]);
 
   return {
     factions,
@@ -37,7 +51,8 @@ export function useLeagueData() {
     castleByIndex,
     stateByIndex,
     factionByName,
-    ready: factionsReady && castlesReady && statesReady,
+    samplesByIndex,
+    ready: factionsReady && castlesReady && statesReady && samplesReady,
   };
 }
 

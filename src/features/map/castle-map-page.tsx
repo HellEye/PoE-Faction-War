@@ -2,13 +2,12 @@ import { useEffect, useMemo } from 'react';
 import { BookOpen, Castle, Swords } from 'lucide-react';
 import type { MultiPolygon } from 'polygon-clipping';
 import { SiteHeader } from '../../components/site-header';
-import { FactionMark } from '../../components/faction-mark';
 import { getFactionIcon } from '../../lib/factions';
 import { CastleMap } from './castle-map';
 import { UNCLAIMED_COLOR, influenceRadiusBlocks } from './map-config';
 import type { MapConnection, MapLayer, MapMarker } from './map-types';
-import { formatFlags, formatTimestamp, isBloodMoon, isUnderAttack } from './castle-status';
-import { colorForFaction, UNKNOWN_COLOR, useLeagueData } from './use-league-data';
+import { isBloodMoon, isUnderAttack } from './castle-status';
+import { colorForFaction, useLeagueData } from './use-league-data';
 import { landscapeBounds, resolveLandscape } from './landscape';
 import {
   claimedTerritory,
@@ -22,6 +21,7 @@ import { FactionStrengthCompact } from '../factions/faction-strength-compact';
 import { castlesForStrengthView, clampFraction, computeFactionStrength } from '../factions/faction-strength';
 import { useStrengthViewStore } from '../factions/strength-view-store';
 import { FloatingPanels, type FloatingPanel } from './floating-panels';
+import { CastleDetail } from './castle-detail';
 import { usePanelStore } from './panel-store';
 
 const MAP_PADDING = 100;
@@ -40,7 +40,7 @@ function toAtlasSpace(blockX: number, blockY: number): { x: number; y: number } 
 }
 
 export function CastleMapPage({ focusCastleId }: { focusCastleId: number | null }) {
-  const { factions, castles, castleByIndex, stateByIndex, factionByName, ready } = useLeagueData();
+  const { factions, castles, castleByIndex, stateByIndex, factionByName, samplesByIndex, ready } = useLeagueData();
   const selectedIndex = useMapStore(s => s.selectedCastleId);
   const selectCastle = useMapStore(s => s.selectCastle);
   useEffect(() => {
@@ -175,9 +175,6 @@ export function CastleMapPage({ focusCastleId }: { focusCastleId: number | null 
     () => computeFactionStrength(castlesForStrengthView(castles, frontlineOnly), stateByIndex, factions),
     [castles, stateByIndex, factions, frontlineOnly]
   );
-  const selectedOwner = selectedState !== undefined ? factionByName.get(selectedState.faction) : undefined;
-
-  const castleNameByIndex = (index: number) => castleByIndex.get(index)?.name ?? `Castle ${index}`;
 
   // Selecting a castle always shows its details. Closing the panel is left to the user until the next pick.
   const setPanelOpen = usePanelStore(s => s.setPanelOpen);
@@ -191,37 +188,14 @@ export function CastleMapPage({ focusCastleId }: { focusCastleId: number | null 
       label: 'Selected castle',
       icon: Castle,
       content: selectedCastle ? (
-        <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-2">
-          <dt className="text-muted-foreground">Name</dt>
-          <dd>{selectedCastle.name}</dd>
-          <dt className="text-muted-foreground">Owner</dt>
-          <dd>
-            {selectedState ? (
-              <span className="inline-flex items-center gap-2">
-                <FactionMark name={selectedState.faction} color={selectedOwner?.color ?? UNKNOWN_COLOR} />
-                {selectedState.faction}
-              </span>
-            ) : (
-              'Unknown'
-            )}
-          </dd>
-          <dt className="text-muted-foreground">Account</dt>
-          <dd>{selectedState?.account || '—'}</dd>
-          <dt className="text-muted-foreground">Captured</dt>
-          <dd>{formatTimestamp(selectedState?.capturedAt)}</dd>
-          <dt className="text-muted-foreground">Strength</dt>
-          <dd>{selectedState ? `${(selectedState.relativeStrength * 100).toFixed(1)}%` : '—'}</dd>
-          <dt className="text-muted-foreground">Commanders</dt>
-          <dd>{selectedState?.commanders ?? '—'}</dd>
-          <dt className="text-muted-foreground">Flags</dt>
-          <dd>{formatFlags(selectedState?.flags ?? [])}</dd>
-          <dt className="text-muted-foreground">Adjacent</dt>
-          <dd>
-            {selectedCastle.adjacentIndices.length > 0
-              ? selectedCastle.adjacentIndices.map(castleNameByIndex).join(', ')
-              : '—'}
-          </dd>
-        </dl>
+        <CastleDetail
+          castle={selectedCastle}
+          state={selectedState}
+          castleByIndex={castleByIndex}
+          stateByIndex={stateByIndex}
+          factionByName={factionByName}
+          samples={samplesByIndex.get(selectedCastle.index) ?? []}
+        />
       ) : (
         <p className="text-muted-foreground">Select a castle on the map.</p>
       ),

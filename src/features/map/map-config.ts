@@ -38,3 +38,16 @@ export const CONNECTION_STYLES: {
     dash: { dash: 6, gap: 4 },
   },
 };
+
+// Strength trend tuning. These values are informed guesses: the API does not expose
+// what drives changes in strength, so tune them against observed behaviour.
+export const STRENGTH_TREND = {
+  // Window for the delta and the rate fit.
+  lookbackMinutes: 60,
+  // Samples lose half their weight every this many minutes, so recent readings dominate.
+  recencyHalfLifeMinutes: 20,
+  // Slower rates than this (percentage points per hour) count as steady.
+  steadyPercentPerHour: 0.5,
+  // The ETA targets the next multiple of this, in percentage points.
+  thresholdStepPercent: 10,
+} as const;
