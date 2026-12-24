@@ -6,7 +6,7 @@ import {
   ArrowUp,
   ChevronDown,
   ChevronUp,
-  RotateCcw,
+  RefreshCcw,
   ZoomIn,
   ZoomOut,
 } from 'lucide-react';
@@ -48,7 +48,7 @@ export function MapControls({ onZoomIn, onZoomOut, onReset, onPan }: MapControls
               <ArrowLeft className="size-4" />
             </ControlButton>
             <ControlButton label="Reset view" onClick={onReset}>
-              <RotateCcw className="size-4" />
+              <RefreshCcw className="size-4" />
             </ControlButton>
             <ControlButton label="Pan right" onClick={() => onPan('right')}>
               <ArrowRight className="size-4" />
