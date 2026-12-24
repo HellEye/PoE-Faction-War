@@ -1,4 +1,5 @@
 import type { OwnershipState } from '../factions/faction-strength';
+import { estimateArmyPower } from './army-power.ts';
 
 export const DEFAULT_TARGET_LIMIT = 10;
 
@@ -9,11 +10,14 @@ export type FrontlineTarget = {
   name: string;
   faction: string;
   strength: number;
+  // Estimated army power of the defending faction. Null when the estimate has no data for its castle count.
+  power: number | null;
   flags: readonly string[];
 };
 
 /**
- * Enemy castles that border at least one castle held by `ownFaction`, weakest first.
+ * Enemy castles that border at least one castle held by `ownFaction`, weakest estimated power first.
+ * Castles without a power estimate sort last, by strength.
  * Unowned castles are not targets: they are not held by an enemy.
  */
 export function computeEnemyFrontlineTargets(
@@ -22,6 +26,11 @@ export function computeEnemyFrontlineTargets(
   ownFaction: string,
   limit: number = DEFAULT_TARGET_LIMIT
 ): FrontlineTarget[] {
+  const heldByFaction = new Map<string, number>();
+  for (const state of stateByIndex.values()) {
+    heldByFaction.set(state.faction, (heldByFaction.get(state.faction) ?? 0) + 1);
+  }
+
   const targets: FrontlineTarget[] = [];
   for (const castle of castles) {
     const state = stateByIndex.get(castle.index);
@@ -35,9 +44,17 @@ export function computeEnemyFrontlineTargets(
       name: castle.name,
       faction: state.faction,
       strength: state.relativeStrength,
+      power: estimateArmyPower(heldByFaction.get(state.faction) ?? 0, state.relativeStrength)?.power ?? null,
       flags: state.flags ?? [],
     });
   }
-  targets.sort((a, b) => a.strength - b.strength || a.name.localeCompare(b.name));
+  targets.sort((a, b) => {
+    if (a.power !== b.power) {
+      if (a.power === null) return 1;
+      if (b.power === null) return -1;
+      return a.power - b.power;
+    }
+    return a.strength - b.strength || a.name.localeCompare(b.name);
+  });
   return targets.slice(0, limit);
 }

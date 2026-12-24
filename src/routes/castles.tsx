@@ -3,8 +3,9 @@ import { useMemo, useState } from 'react';
 import { SiteHeader } from '../components/site-header';
 import { FactionMark } from '../components/faction-mark';
 import { colorForFaction, useLeagueData } from '../features/map/use-league-data';
-import { formatFlags, formatTimestamp } from '../features/map/castle-status';
+import { formatFlags, formatTimeAgo, formatTimestamp } from '../features/map/castle-status';
 import { CastleLink } from '../features/map/castle-link';
+import { useNow } from '../features/map/use-now';
 
 export const Route = createFileRoute('/castles')({
   component: CastlesPage,
@@ -30,6 +31,7 @@ function CastleList() {
   const [ownerFilter, setOwnerFilter] = useState('all');
   const [flaggedOnly, setFlaggedOnly] = useState(false);
   const [sort, setSort] = useState<Sort>({ key: 'index', dir: 1 });
+  const now = useNow();
 
   const sortValue = (index: number, name: string, key: SortKey): string | number => {
     const state = stateByIndex.get(index);
@@ -164,7 +166,9 @@ function CastleList() {
                         {state ? `${(state.relativeStrength * 100).toFixed(1)}%` : '—'}
                       </td>
                       <td className="py-2 pr-4 tabular-nums">{state?.commanders ?? '—'}</td>
-                      <td className="py-2 pr-4">{formatTimestamp(state?.capturedAt)}</td>
+                      <td className="py-2 pr-4" title={formatTimestamp(state?.capturedAt)}>
+                        {formatTimeAgo(state?.capturedAt, now)}
+                      </td>
                       <td className="py-2 text-muted-foreground">{formatFlags(flags)}</td>
                     </tr>
                   );

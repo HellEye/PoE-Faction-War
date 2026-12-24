@@ -9,13 +9,19 @@ import { isUnderAttack } from './castle-status';
 import { computeEnemyFrontlineTargets } from './frontline-targets';
 import { colorForFaction, type LeagueCastle } from './use-league-data';
 
+const compactNumber = new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 2 });
+
+function formatPower(power: number | null): string {
+  return power === null ? '—' : compactNumber.format(power);
+}
+
 type Props = {
   castles: readonly LeagueCastle[];
   stateByIndex: ReadonlyMap<number, CastleState>;
   factionByName: ReadonlyMap<string, Faction>;
 };
 
-// Weakest enemy castles bordering the user's faction, ranked by relative strength.
+// Weakest enemy castles bordering the user's faction, ranked by estimated army power.
 export function FrontlineTargetsPanel({ castles, stateByIndex, factionByName }: Props) {
   const ownFaction = useFactionSelectionStore(s => s.ownFaction);
   const targets = useMemo(
@@ -59,7 +65,10 @@ export function FrontlineTargetsPanel({ castles, stateByIndex, factionByName }: 
                 <span className="truncate">{target.faction}</span>
               </div>
             </div>
-            <span className="shrink-0 text-sm tabular-nums">{pct(target.strength)}</span>
+            <div className="shrink-0 text-right tabular-nums">
+              <div className="text-sm">{formatPower(target.power)}</div>
+              <div className="text-xs text-muted-foreground">{pct(target.strength)}</div>
+            </div>
           </CastleLink>
         </li>
       ))}
