@@ -4,10 +4,12 @@ import {
   ArrowRight,
   ArrowUp,
   ChevronRight,
+  Calculator,
   Droplet,
   Flag,
   History,
   Shield,
+  Sword,
   Swords,
   Timer,
   TriangleAlert,
@@ -17,6 +19,8 @@ import { FactionMark } from '../../components/faction-mark';
 import type { CastleState, Faction } from '../../module_bindings/types';
 import { pct } from '../factions/strength-bar';
 import { CastleLink } from './castle-link';
+import { estimateArmyPower } from './army-power';
+import { expectedHourlyChange } from './strength-falloff';
 import { formatTimeAgo, formatTimestamp, isBloodMoon, isUnderAttack } from './castle-status';
 import { STRENGTH_TREND } from './map-config';
 import { useNow } from './use-now';
@@ -93,6 +97,24 @@ export function CastleDetail({ castle, state, castleByIndex, stateByIndex, facti
   const enemyCount = neighbours.filter(n => n.relation === 'enemy').length;
   const alliedCount = neighbours.filter(n => n.relation === 'allied').length;
 
+  const expectedRate = useMemo(
+    () =>
+      state && owner
+        ? expectedHourlyChange(
+            state.commanders,
+            neighbours.filter(n => n.relation === 'enemy').map(n => ({ commanders: n.state?.commanders ?? 0 }))
+          )
+        : null,
+    [state, owner, neighbours]
+  );
+
+  const armyPower = useMemo(() => {
+    if (!state || !owner) return null;
+    let held = 0;
+    for (const s of stateByIndex.values()) if (s.faction === owner) held += 1;
+    return estimateArmyPower(held, state.relativeStrength);
+  }, [state, owner, stateByIndex]);
+
   return (
     <div className="flex flex-col gap-3 text-sm">
       <header className="flex flex-col gap-1">
@@ -118,7 +140,7 @@ export function CastleDetail({ castle, state, castleByIndex, stateByIndex, facti
             <TrendRate trend={trend} />
           </div>
           <StrengthGauge strength={state.relativeStrength} color={ownerColor} target={trend.targetPercent} />
-          <TrendDetails trend={trend} />
+          <TrendDetails trend={trend} expectedRate={expectedRate} />
         </section>
       )}
 
@@ -130,6 +152,17 @@ export function CastleDetail({ castle, state, castleByIndex, stateByIndex, facti
           <Stat icon={<Users className="size-4" />} label="Commanders">
             {state.commanders}
           </Stat>
+          {armyPower !== null && (
+            <Stat
+              icon={<Sword className="size-4" />}
+              label="Estimated army power"
+              className="col-span-2"
+              title="Estimate from an unofficial formula, rounded to the nearest 1,000"
+            >
+              {armyPower.power.toLocaleString()}
+              {!armyPower.exact && <span className="ml-1 text-xs text-muted-foreground">(estimate)</span>}
+            </Stat>
+          )}
         </dl>
       )}
 
@@ -208,9 +241,24 @@ function FlagChips({ flags }: { flags: readonly string[] }) {
   );
 }
 
-function Stat({ icon, label, title, children }: { icon: ReactNode; label: string; title?: string; children: ReactNode }) {
+function Stat({
+  icon,
+  label,
+  title,
+  className,
+  children,
+}: {
+  icon: ReactNode;
+  label: string;
+  title?: string;
+  className?: string;
+  children: ReactNode;
+}) {
   return (
-    <div className="flex items-center gap-2 rounded-md bg-muted/50 px-2 py-1.5" title={title ? `${label}: ${title}` : label}>
+    <div
+      className={`flex items-center gap-2 rounded-md bg-muted/50 px-2 py-1.5 ${className ?? ''}`}
+      title={title ? `${label}: ${title}` : label}
+    >
       <dt className="text-muted-foreground">
         <span aria-hidden>{icon}</span>
         <span className="sr-only">{label}</span>
@@ -285,19 +333,28 @@ function TrendRate({ trend }: { trend: Trend }) {
   );
 }
 
-function TrendDetails({ trend }: { trend: Trend }) {
+function TrendDetails({ trend, expectedRate }: { trend: Trend; expectedRate: number | null }) {
   const delta = formatChange(trend.deltaLookback);
+  const expected = formatChange(expectedRate);
   const hasEta = trend.targetPercent !== null && trend.etaMicros !== null;
-  if (!delta && !hasEta) return null;
+  if (!delta && !expected && !hasEta) return null;
   const lookback = `Change in the last ${STRENGTH_TREND.lookbackMinutes} min`;
+  const formulaTitle = 'Expected change per hour from the unofficial formula (estimate)';
 
   return (
-    <div className="flex justify-between gap-2 font-mono text-xs text-muted-foreground">
+    <div className="flex flex-wrap justify-between gap-2 font-mono text-xs text-muted-foreground">
       {delta && (
         <span className="flex items-center gap-1" title={lookback}>
           <History aria-hidden className="size-3.5" />
           <span className="sr-only">{lookback}:</span>
           {delta}
+        </span>
+      )}
+      {expected && (
+        <span className="flex items-center gap-1" title={formulaTitle}>
+          <Calculator aria-hidden className="size-3.5" />
+          <span className="sr-only">{formulaTitle}:</span>
+          {expected}/h
         </span>
       )}
       {hasEta && (

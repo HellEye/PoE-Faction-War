@@ -1,0 +1,21 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { expectedHourlyChange } from './strength-falloff.ts';
+
+test('an isolated castle gains 0.5% per hour', () => {
+  assert.equal(expectedHourlyChange(10, []), 0.005);
+});
+
+test('each enemy neighbour costs 1% per hour', () => {
+  assert.ok(Math.abs(expectedHourlyChange(0, [{ commanders: 0 }]) - -0.005) < 1e-12);
+  assert.ok(Math.abs(expectedHourlyChange(0, [{ commanders: 0 }, { commanders: 0 }]) - -0.015) < 1e-12);
+});
+
+test('commander advantage over an enemy adds 0.05% per commander', () => {
+  const rate = expectedHourlyChange(5, [{ commanders: 3 }]);
+  assert.ok(Math.abs(rate - (0.005 - 0.01 + 2 * 0.0005)) < 1e-12);
+});
+
+test('commander deficit does not reduce the rate', () => {
+  assert.equal(expectedHourlyChange(1, [{ commanders: 4 }]), expectedHourlyChange(1, [{ commanders: 1 }]));
+});
