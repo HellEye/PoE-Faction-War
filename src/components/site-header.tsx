@@ -3,11 +3,12 @@ import { useSpacetimeDB } from 'spacetimedb/react';
 import { ThemeToggle } from './theme-toggle';
 import { LEAGUE } from '../lib/league';
 
-type Page = 'map' | 'castles' | 'activity';
+type Page = 'map' | 'castles' | 'factions' | 'activity';
 
-const LINKS: { page: Page; to: '/' | '/castles' | '/activity'; label: string }[] = [
+const LINKS: { page: Page; to: '/' | '/castles' | '/factions' | '/activity'; label: string }[] = [
   { page: 'map', to: '/', label: 'Map' },
   { page: 'castles', to: '/castles', label: 'Castles' },
+  { page: 'factions', to: '/factions', label: 'Factions' },
   { page: 'activity', to: '/activity', label: 'Activity' },
 ];
 

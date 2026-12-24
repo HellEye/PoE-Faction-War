@@ -3,8 +3,17 @@ import type { MultiPolygon } from 'polygon-clipping';
 export type MapLayer = {
   key: string;
   color: string;
-  unknown: boolean;
+  // owned: a faction's castles. unknown: castles without a known owner. unclaimed: outside every radius.
+  style: 'owned' | 'unknown' | 'unclaimed';
   region: MultiPolygon;
+};
+
+export type MapConnection = {
+  from: { x: number; y: number };
+  to: { x: number; y: number };
+  sameFaction: boolean;
+  // The owning faction's color, used by styles that ask for it.
+  color: string;
 };
 
 export type MapMarker = {

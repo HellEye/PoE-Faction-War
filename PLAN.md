@@ -42,7 +42,7 @@ Known facts and assumptions:
 
 - About 100 castles in total. The API currently reports 99.
 - In-game castle names are not in the API. They are maintained locally in `spacetimedb/src/castle-names.ts`, keyed by `index`.
-- `block_x` and `block_y` are small integer block coordinates. The map scales them by `BLOCK_SCALE` (currently 100) in `castle-map-page.tsx`.
+- `block_x` and `block_y` are small integer block coordinates. The map scales them by `BLOCK_SCALE` (currently 50) in `castle-map-page.tsx`.
 - `flags` is usually empty. It can report "under attack" and "blood moon" (blood moon drains troops over time). Exact key names are not yet confirmed. Matching is by substring (`attack`, `blood`) until we see real keys.
 - Factions seen so far: Ezomyte, Maraketh, Karui. The module seeds these three. Unknown factions fall back to a neutral colour.
 
@@ -84,6 +84,10 @@ spacetime.json           module path, target server, env (CONTACT_EMAIL, APP_VER
 | `ownership_change` | yes | Append-only history. Written only when owner, account, or capture time changes: `league`, `index`, `previousFaction`, `newFaction`, `account`, `relativeStrength`, `capturedAt`, `recordedAt`. |
 | `snapshot` | yes | Periodic full-state snapshot header (`league`, `takenAt`, `apiLastUpdate`). An initial snapshot is taken on the first successful sync. |
 | `snapshot_castle` | yes | Castle rows belonging to one snapshot (indexed by `snapshotId`). |
+| `castle_strength_sample` | yes | Strength history, one row per league and index: `league`, `index`, `relativeStrength`, `sampledAt`. Written every 10 minutes, kept for 2 hours. |
+| `army_size` | yes | Base army power per size class: `league`, `size` (`small`, `medium`, `large`), `basePowerMillions`, `updatedAt`. Owner-only writes. |
+| `castle_size` | yes | Maps a castle to a size class: `league`, `index`, `size`, `updatedAt`. Owner-only writes. |
+| `module_owner` | no | Private. Holds the publisher identity, which is the only identity allowed to write config. |
 | `poll_timer` | scheduled | Drives `pollCastles` every 60 seconds. |
 
 Notes:
@@ -92,13 +96,16 @@ Notes:
 - `ownership_change` stays small because it only stores transitions, not the full state on each poll.
 - `snapshot` keeps the historical baseline, currently the initial snapshot only, and lets us replay from it later.
 - A failed poll sets `league.lastError` and `lastPolledAt` and leaves `castle_state` untouched.
+- `castle_strength_sample` is the strength history for hour deltas and time-to-threshold estimates. Samples are taken from `applySync` every 10 minutes (`league.lastStrengthSampleAt` tracks the last one), and rows older than 2 hours are pruned.
+- `army_size` and `castle_size` are the config for estimating army power. A castle's size class selects its base power. Estimates use `army-power.ts`, which applies a territory multiplier. The multiplier is a placeholder and needs tuning.
 
 ## 5. Server logic
 
 - `init`: seeds factions, the league, and the 60-second poll timer on first publish.
 - `pollCastles` (scheduled procedure): reads `CONTACT_EMAIL` and `APP_VERSION` from `ctx.env`, fetches the league URL with `faction-war/<APP_VERSION> (contact: <CONTACT_EMAIL>)` as the User-Agent, and passes the body to `sync.ts`. Network I/O stays outside transactions.
 - `applySync` (inside a transaction): upserts `castle_state`, and inserts `ownership_change` rows for real transitions. If the league has no snapshot yet, it takes the initial one. There is no periodic snapshot yet (see open questions).
-- Reducers are write-only from the client's perspective. There are no client-callable write reducers, so the public API is read-only.
+- Reducers: the public API is read-only. The only write reducers are `set_army_size` and `set_castle_size`, which are owner-only. The owner is the identity that published the module (`module_owner`). Anonymous and other clients are rejected. These allow live config changes without republishing.
+- Pure modules with no SpacetimeDB imports: `strength.ts` (sampling cadence and retention) and `army-power.ts` (territory multiplier and army power estimate). Both have unit tests.
 
 Environment (set in `spacetime.json` and passed on publish):
 
@@ -107,7 +114,7 @@ Environment (set in `spacetime.json` and passed on publish):
 
 ## 6. Frontend
 
-- **Map (`/`):** SVG map of castles at `block_x * BLOCK_SCALE`, `block_y * BLOCK_SCALE`. Colour by owning faction. Markers show under-attack and blood-moon badges. A side panel shows owner, account, captured time, strength, commanders, flags, and adjacent castle names.
+- **Map (`/`):** Pixi map of castles at `block_x * BLOCK_SCALE`, `block_y * BLOCK_SCALE`. Each castle's Voronoi cell is clipped to its influence radius (per-castle overrides in `src/features/map/map-config.ts`), and the rest is gray. Lines join adjacent castles, solid for the same faction and dashed otherwise (styles in `map-config.ts`). Colour by owning faction. Markers keep a readable size when zoomed out and show under-attack and blood-moon badges. A side panel shows owner, account, captured time, strength, commanders, flags, and adjacent castle names.
 - **Castles (`/castles`):** Sortable and filterable table (name, owner, flagged only, search). Columns: index, name, owner, account, strength, commanders, captured, flags.
 - **Activity (`/activity`):** Feed of `ownership_change` for the current league, newest first.
 - **Connection:** `SpacetimeDBProvider` is client-only and anonymous. `useLeagueData()` provides league-filtered tables and lookups for all pages.
@@ -128,12 +135,16 @@ Borders are not implemented yet. The API's `adjacent_castle_indices` gives the r
 
 - In-game castle names, keyed by `index`.
 - Exact flag keys for "under attack" and "blood moon".
-- Whether to keep `BLOCK_SCALE = 100` or retune the landscape.
+- Whether to keep `BLOCK_SCALE = 50` or retune the landscape.
 - Whether to take periodic snapshots beyond the initial one, and how often.
 - Retention policy for `ownership_change` and `snapshot` once the league runs for a long time.
+- Whether strength is a linear fraction of base army power, so `relativeStrength * basePowerMillions` gives the current army. The estimate assumes it is.
+- The territory multiplier shape and elasticity, which need calibration against real numbers.
+- Whether to seed `army_size` defaults or leave them empty for manual input.
 
 ## 9. Caveats
 
 - Correctness now depends entirely on the official API. If GGG changes the format or rate limits, the poll must be updated.
+- Adding `lastStrengthSampleAt` to `league` and the new tables changes the published schema. Republishing to Maincloud may need a data wipe (`--delete-data`), which needs explicit approval.
 - Schema changes on a published module can be restrictive. Keep the design stable, and wipe and republish if a breaking change is needed.
 - Polling runs once a minute. Keep the User-Agent contact current so GGG can reach us about rate limits.

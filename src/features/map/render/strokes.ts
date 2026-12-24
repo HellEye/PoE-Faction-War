@@ -3,7 +3,7 @@ import type { MultiPolygon } from 'polygon-clipping';
 
 type Ring = [number, number][];
 
-export type DashStyle = { dash: number; gap: number };
+import type { DashStyle } from '../map-config';
 
 function flat(ring: Ring): number[] {
   const out: number[] = [];
@@ -36,15 +36,21 @@ export function strokeRegion(g: Graphics, shape: MultiPolygon, style: StrokeStyl
 export function dashRegion(g: Graphics, shape: MultiPolygon, dash: DashStyle, style: StrokeStyle) {
   for (const polygon of shape) {
     for (const ring of polygon) {
-      dashRing(g, ring, dash);
+      dashPolyline(g, ring, dash, true);
     }
   }
   g.stroke(style);
 }
 
-function dashRing(g: Graphics, ring: Ring, { dash, gap }: DashStyle) {
+/**
+ * Adds dash segments along a polyline to the current path; call `stroke` afterwards.
+ * A closed ring also draws the edge back to its first point.
+ */
+export function dashPolyline(g: Graphics, ring: Ring, { dash, gap }: DashStyle, closed: boolean) {
   if (ring.length < 2) return;
-  const points = ring[ring.length - 1] === ring[0] ? ring : [...ring, ring[0]];
+  const last = ring[ring.length - 1];
+  const isClosed = last[0] === ring[0][0] && last[1] === ring[0][1];
+  const points = closed && !isClosed ? [...ring, ring[0]] : ring;
   let drawing = true;
   let remaining = dash;
   for (let i = 1; i < points.length; i++) {

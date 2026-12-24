@@ -6,5 +6,9 @@
 import { type Infer as __Infer } from "spacetimedb";
 
 // Import all reducer arg schemas
+import SetArmySizeReducer from "../set_army_size_reducer";
+import SetCastleSizeReducer from "../set_castle_size_reducer";
 
+export type SetArmySizeParams = __Infer<typeof SetArmySizeReducer>;
+export type SetCastleSizeParams = __Infer<typeof SetCastleSizeReducer>;
 

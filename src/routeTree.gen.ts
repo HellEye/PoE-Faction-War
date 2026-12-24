@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as ActivityRouteImport } from './routes/activity'
 import { Route as CastlesRouteImport } from './routes/castles'
+import { Route as FactionsRouteImport } from './routes/factions'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -28,35 +29,44 @@ const CastlesRoute = CastlesRouteImport.update({
   path: '/castles',
   getParentRoute: () => rootRouteImport,
 } as any)
+const FactionsRoute = FactionsRouteImport.update({
+  id: '/factions',
+  path: '/factions',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/activity': typeof ActivityRoute
   '/castles': typeof CastlesRoute
+  '/factions': typeof FactionsRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/activity': typeof ActivityRoute
   '/castles': typeof CastlesRoute
+  '/factions': typeof FactionsRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/activity': typeof ActivityRoute
   '/castles': typeof CastlesRoute
+  '/factions': typeof FactionsRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/activity' | '/castles'
+  fullPaths: '/' | '/activity' | '/castles' | '/factions'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/activity' | '/castles'
-  id: '__root__' | '/' | '/activity' | '/castles'
+  to: '/' | '/activity' | '/castles' | '/factions'
+  id: '__root__' | '/' | '/activity' | '/castles' | '/factions'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   ActivityRoute: typeof ActivityRoute
   CastlesRoute: typeof CastlesRoute
+  FactionsRoute: typeof FactionsRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -82,6 +92,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CastlesRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/factions': {
+      id: '/factions'
+      path: '/factions'
+      fullPath: '/factions'
+      preLoaderRoute: typeof FactionsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -89,6 +106,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   ActivityRoute: ActivityRoute,
   CastlesRoute: CastlesRoute,
+  FactionsRoute: FactionsRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

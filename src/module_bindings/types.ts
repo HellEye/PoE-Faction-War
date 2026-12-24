@@ -10,6 +10,15 @@ import {
   type Infer as __Infer,
 } from "spacetimedb";
 
+export const ArmySize = __t.object("ArmySize", {
+  id: __t.u64(),
+  league: __t.string(),
+  size: __t.string(),
+  basePowerMillions: __t.f64(),
+  updatedAt: __t.timestamp(),
+});
+export type ArmySize = __Infer<typeof ArmySize>;
+
 export const Castle = __t.object("Castle", {
   id: __t.u64(),
   league: __t.string(),
@@ -20,6 +29,15 @@ export const Castle = __t.object("Castle", {
   adjacentIndices: __t.array(__t.u32()),
 });
 export type Castle = __Infer<typeof Castle>;
+
+export const CastleSize = __t.object("CastleSize", {
+  id: __t.u64(),
+  league: __t.string(),
+  index: __t.u32(),
+  size: __t.string(),
+  updatedAt: __t.timestamp(),
+});
+export type CastleSize = __Infer<typeof CastleSize>;
 
 export const CastleState = __t.object("CastleState", {
   id: __t.u64(),
@@ -35,6 +53,15 @@ export const CastleState = __t.object("CastleState", {
 });
 export type CastleState = __Infer<typeof CastleState>;
 
+export const CastleStrengthSample = __t.object("CastleStrengthSample", {
+  id: __t.u64(),
+  league: __t.string(),
+  index: __t.u32(),
+  relativeStrength: __t.f64(),
+  sampledAt: __t.timestamp(),
+});
+export type CastleStrengthSample = __Infer<typeof CastleStrengthSample>;
+
 export const Faction = __t.object("Faction", {
   name: __t.string(),
   color: __t.string(),
@@ -48,8 +75,14 @@ export const League = __t.object("League", {
   lastPolledAt: __t.option(__t.timestamp()),
   lastSuccessAt: __t.option(__t.timestamp()),
   lastError: __t.option(__t.string()),
+  lastStrengthSampleAt: __t.option(__t.timestamp()),
 });
 export type League = __Infer<typeof League>;
+
+export const ModuleOwner = __t.object("ModuleOwner", {
+  identity: __t.identity(),
+});
+export type ModuleOwner = __Infer<typeof ModuleOwner>;
 
 export const OwnershipChange = __t.object("OwnershipChange", {
   id: __t.u64(),

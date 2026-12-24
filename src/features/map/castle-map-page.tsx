@@ -4,12 +4,16 @@ import { SiteHeader } from '../../components/site-header';
 import { FactionMark } from '../../components/faction-mark';
 import { getFactionIcon } from '../../lib/factions';
 import { CastleMap } from './castle-map';
-import type { MapLayer, MapMarker } from './map-types';
+import { UNCLAIMED_COLOR, influenceRadiusBlocks } from './map-config';
+import type { MapConnection, MapLayer, MapMarker } from './map-types';
 import { formatFlags, formatTimestamp, isBloodMoon, isUnderAttack } from './castle-status';
 import { colorForFaction, UNKNOWN_COLOR, useLeagueData } from './use-league-data';
 import { landscapeBounds, resolveLandscape } from './landscape';
-import { computeInfluenceRegions, unionRegions, type Bounds } from './geometry';
+import { computeInfluenceRegions, unionRegions, type Bounds, type InfluenceRegion } from './geometry';
 import { useMapStore } from './store';
+import { FactionStrengthCompact } from '../factions/faction-strength-compact';
+import { castlesForStrengthView, computeFactionStrength } from '../factions/faction-strength';
+import { useStrengthViewStore } from '../factions/strength-view-store';
 
 const MAP_PADDING = 100;
 // The API gives small block coordinates; scale them to the landscape's map units.
@@ -55,17 +59,22 @@ export function CastleMapPage() {
     };
   }, [castles, landscape]);
 
-  // Geometry depends only on castle positions, not on ownership.
+  // Geometry depends only on castle positions and influence radii, not on ownership.
   const regionsByIndex = useMemo(() => {
-    if (!bounds) return new Map<number, MultiPolygon>();
+    if (!bounds) return new Map<number, InfluenceRegion>();
     return computeInfluenceRegions(
-      castles.map(c => ({ id: c.index, ...toAtlasSpace(c.blockX, c.blockY) })),
+      castles.map(c => ({
+        id: c.index,
+        ...toAtlasSpace(c.blockX, c.blockY),
+        radius: influenceRadiusBlocks(c.index) * BLOCK_SCALE,
+      })),
       bounds
     );
   }, [castles, bounds]);
 
   const layers = useMemo<MapLayer[]>(() => {
-    const groups = new Map<string, { color: string; unknown: boolean; regions: MultiPolygon[] }>();
+    const groups = new Map<string, { color: string; style: 'owned' | 'unknown'; regions: MultiPolygon[] }>();
+    const unclaimed: MultiPolygon[] = [];
     for (const castle of castles) {
       const owner = stateByIndex.get(castle.index)?.faction;
       const key = owner !== undefined ? `faction-${owner}` : 'unknown';
@@ -73,21 +82,52 @@ export function CastleMapPage() {
       if (!group) {
         group = {
           color: colorForFaction(owner, factionByName),
-          unknown: owner === undefined,
+          style: owner === undefined ? 'unknown' : 'owned',
           regions: [],
         };
         groups.set(key, group);
       }
       const region = regionsByIndex.get(castle.index);
-      if (region) group.regions.push(region);
+      if (!region) continue;
+      group.regions.push(region.claimed);
+      unclaimed.push(region.unclaimed);
     }
-    return [...groups.entries()].map(([key, group]) => ({
+    const ownedLayers = [...groups.entries()].map(([key, group]) => ({
       key,
       color: group.color,
-      unknown: group.unknown,
+      style: group.style,
       region: unionRegions(group.regions),
     }));
+    // Drawn first so faction areas sit on top of the gray.
+    return [
+      { key: 'unclaimed', color: UNCLAIMED_COLOR, style: 'unclaimed', region: unionRegions(unclaimed) },
+      ...ownedLayers,
+    ];
   }, [castles, stateByIndex, factionByName, regionsByIndex]);
+
+  // Each adjacent pair appears twice in the API, once per castle, so keep one line per pair.
+  const connections = useMemo<MapConnection[]>(() => {
+    const seen = new Set<string>();
+    const result: MapConnection[] = [];
+    for (const castle of castles) {
+      for (const otherIndex of castle.adjacentIndices) {
+        const key = castle.index < otherIndex ? `${castle.index}-${otherIndex}` : `${otherIndex}-${castle.index}`;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        const other = castleByIndex.get(otherIndex);
+        if (!other) continue;
+        const owner = stateByIndex.get(castle.index)?.faction;
+        const otherOwner = stateByIndex.get(otherIndex)?.faction;
+        result.push({
+          from: toAtlasSpace(castle.blockX, castle.blockY),
+          to: toAtlasSpace(other.blockX, other.blockY),
+          sameFaction: owner !== undefined && owner === otherOwner,
+          color: colorForFaction(owner, factionByName),
+        });
+      }
+    }
+    return result;
+  }, [castles, castleByIndex, stateByIndex, factionByName]);
 
   const markers = useMemo<MapMarker[]>(() => {
     return castles.map(castle => {
@@ -110,6 +150,11 @@ export function CastleMapPage() {
 
   const selectedCastle = selectedIndex !== null ? castleByIndex.get(selectedIndex) : undefined;
   const selectedState = selectedIndex !== null ? stateByIndex.get(selectedIndex) : undefined;
+  const frontlineOnly = useStrengthViewStore(s => s.frontlineOnly);
+  const strengthOverview = useMemo(
+    () => computeFactionStrength(castlesForStrengthView(castles, frontlineOnly), stateByIndex, factions),
+    [castles, stateByIndex, factions, frontlineOnly]
+  );
   const selectedOwner = selectedState !== undefined ? factionByName.get(selectedState.faction) : undefined;
 
   const castleNameByIndex = (index: number) => castleByIndex.get(index)?.name ?? `Castle ${index}`;
@@ -123,12 +168,13 @@ export function CastleMapPage() {
       ) : !bounds ? (
         <p className="text-muted-foreground">No castles yet.</p>
       ) : (
-        <div className="grid min-h-0 flex-1 gap-4 lg:grid-cols-[1fr_280px]">
+        <div className="grid min-h-0 flex-1 gap-4 lg:grid-cols-[minmax(0,1fr)_280px]">
           <div className="h-[55svh] min-h-[320px] lg:h-auto lg:min-h-[400px]">
             <CastleMap
               bounds={bounds}
               landscape={landscape}
               layers={layers}
+              connections={connections}
               markers={markers}
               selectedId={selectedIndex}
               onSelect={selectCastle}
@@ -196,23 +242,16 @@ export function CastleMapPage() {
               )}
             </section>
 
+            <FactionStrengthCompact overview={strengthOverview} frontlineOnly={frontlineOnly} />
+
             <section className="rounded-lg border p-4 max-lg:hidden">
-              <h2 className="mb-3 font-semibold">Legend</h2>
-              <ul className="flex flex-col gap-2">
-                {factions.map(faction => (
-                  <li key={faction.name} className="flex items-center gap-2">
-                    <FactionMark name={faction.name} color={faction.color} />
-                    {faction.name}
-                  </li>
-                ))}
-                <li className="flex items-center gap-2">
-                  <span className="size-3 rounded-full" style={{ backgroundColor: UNKNOWN_COLOR }} />
-                  Unknown
-                </li>
-              </ul>
-              <ul className="mt-4 flex flex-col gap-1 text-muted-foreground">
+              <h2 className="mb-3 font-semibold">Key</h2>
+              <ul className="flex flex-col gap-1 text-muted-foreground">
                 <li>Amber triangle: under attack</li>
                 <li>Red drop: blood moon</li>
+                <li>Gray area: beyond the castle's influence</li>
+                <li>Solid line: adjacent castles, same faction</li>
+                <li>Dashed line: adjacent castles, different faction</li>
               </ul>
             </section>
           </aside>

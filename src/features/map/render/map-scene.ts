@@ -2,8 +2,9 @@ import { Application, Container, Point } from 'pixi.js';
 import { Viewport } from 'pixi-viewport';
 import type { Bounds } from '../geometry';
 import type { ResolvedLandscapeFeature } from '../landscape';
-import type { MapLayer, MapMarker } from '../map-types';
+import type { MapConnection, MapLayer, MapMarker } from '../map-types';
 import { BordersLayer } from './borders-layer';
+import { ConnectionsLayer } from './connections-layer';
 import { LandscapeLayer } from './landscape-layer';
 import { MarkersLayer } from './markers-layer';
 import { readThemeColors, type ThemeColors } from './theme';
@@ -30,6 +31,7 @@ export class MapScene {
   private readonly world = new Container();
   private readonly landscape = new LandscapeLayer();
   private readonly borders = new BordersLayer();
+  private readonly connections = new ConnectionsLayer();
   private readonly markers = new MarkersLayer();
 
   private constructor(
@@ -37,7 +39,12 @@ export class MapScene {
     private readonly viewport: Viewport,
     private onSelect: SelectHandler
   ) {
-    this.world.addChild(this.landscape.container, this.borders.container, this.markers.container);
+    this.world.addChild(
+      this.landscape.container,
+      this.borders.container,
+      this.connections.container,
+      this.markers.container
+    );
     viewport.addChild(this.world);
     viewport.on('zoomed', () => this.syncScale());
     viewport.on('clicked', event => {
@@ -104,6 +111,10 @@ export class MapScene {
     this.borders.setLayers(layers);
   }
 
+  setConnections(connections: MapConnection[]) {
+    this.connections.setConnections(connections);
+  }
+
   setMarkers(markers: MapMarker[]) {
     this.markers.setMarkers(markers);
   }
@@ -161,11 +172,12 @@ export class MapScene {
     return { x: (bounds.maxX - bounds.minX) / 2, y: (bounds.maxY - bounds.minY) / 2 };
   }
 
-  /** Keeps screen-sized strokes at a constant pixel width as the zoom changes. */
+  /** Keeps screen-sized strokes and markers at a constant pixel size as the zoom changes. */
   private syncScale() {
     const scale = this.viewport.scale.x;
     this.borders.setScale(scale);
+    this.connections.setScale(scale);
     this.landscape.setScale(scale);
-    this.markers.setScale(scale);
+    this.markers.setZoom(scale, this.fitScale);
   }
 }

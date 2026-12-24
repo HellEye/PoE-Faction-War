@@ -1,19 +1,28 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Bounds } from './geometry';
 import type { ResolvedLandscapeFeature } from './landscape';
-import type { MapLayer, MapMarker } from './map-types';
+import type { MapConnection, MapLayer, MapMarker } from './map-types';
 import { MapScene } from './render/map-scene';
 
 type CastleMapProps = {
   bounds: Bounds;
   landscape: ResolvedLandscapeFeature[];
   layers: MapLayer[];
+  connections: MapConnection[];
   markers: MapMarker[];
   selectedId: number | null;
   onSelect: (id: number | null) => void;
 };
 
-export function CastleMap({ bounds, landscape, layers, markers, selectedId, onSelect }: CastleMapProps) {
+export function CastleMap({
+  bounds,
+  landscape,
+  layers,
+  connections,
+  markers,
+  selectedId,
+  onSelect,
+}: CastleMapProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [scene, setScene] = useState<MapScene | null>(null);
 
@@ -68,6 +77,10 @@ export function CastleMap({ bounds, landscape, layers, markers, selectedId, onSe
   useEffect(() => {
     scene?.setLayers(layers);
   }, [scene, layers]);
+
+  useEffect(() => {
+    scene?.setConnections(connections);
+  }, [scene, connections]);
 
   useEffect(() => {
     scene?.setMarkers(markers);

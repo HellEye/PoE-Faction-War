@@ -1,4 +1,4 @@
-import { schema, table, t, type InferSchema, type ReducerCtx } from 'spacetimedb/server';
+import { schema, table, t, SenderError, type InferSchema, type ReducerCtx } from 'spacetimedb/server';
 import { ScheduleAt, Timestamp, TimeDuration } from 'spacetimedb';
 import { CASTLE_NAMES } from './castle-names';
 import {
@@ -12,6 +12,7 @@ import {
   type CastleState,
   type ParsedSync,
 } from './sync';
+import { isExpiredStrengthSample, shouldSampleStrength } from './strength';
 
 const league = table(
   { name: 'league', public: true },
@@ -22,6 +23,7 @@ const league = table(
     lastPolledAt: t.option(t.timestamp()),
     lastSuccessAt: t.option(t.timestamp()),
     lastError: t.option(t.string()),
+    lastStrengthSampleAt: t.option(t.timestamp()),
   }
 );
 
@@ -124,6 +126,62 @@ const snapshotCastle = table(
   }
 );
 
+// One row per castle per sample time. Only the last two hours are kept.
+const castleStrengthSample = table(
+  {
+    name: 'castle_strength_sample',
+    public: true,
+    indexes: [{ accessor: 'byLeagueCastle', algorithm: 'btree', columns: ['league', 'index'] }],
+  },
+  {
+    id: t.u64().primaryKey().autoInc(),
+    league: t.string(),
+    index: t.u32(),
+    relativeStrength: t.f64(),
+    sampledAt: t.timestamp(),
+  }
+);
+
+// Config, written only by the module owner. Base army power at 100% strength, per size.
+const armySize = table(
+  {
+    name: 'army_size',
+    public: true,
+    indexes: [{ accessor: 'byLeagueSize', algorithm: 'btree', columns: ['league', 'size'] }],
+  },
+  {
+    id: t.u64().primaryKey().autoInc(),
+    league: t.string(),
+    size: t.string(),
+    basePowerMillions: t.f64(),
+    updatedAt: t.timestamp(),
+  }
+);
+
+// Config, written only by the module owner. Maps a castle index to a size name.
+const castleSize = table(
+  {
+    name: 'castle_size',
+    public: true,
+    indexes: [{ accessor: 'byLeagueCastle', algorithm: 'btree', columns: ['league', 'index'] }],
+  },
+  {
+    id: t.u64().primaryKey().autoInc(),
+    league: t.string(),
+    index: t.u32(),
+    size: t.string(),
+    updatedAt: t.timestamp(),
+  }
+);
+
+// Private. Holds the identity that published the module. Config reducers require it.
+const moduleOwner = table(
+  { name: 'module_owner' },
+  {
+    identity: t.identity().primaryKey(),
+  }
+);
+
 const pollTimer = table(
   { name: 'poll_timer' },
   {
@@ -133,7 +191,20 @@ const pollTimer = table(
 );
 
 const spacetimedb = schema(
-  { league, faction, castle, castleState, ownershipChange, snapshot, snapshotCastle, pollTimer },
+  {
+    league,
+    faction,
+    castle,
+    castleState,
+    ownershipChange,
+    snapshot,
+    snapshotCastle,
+    castleStrengthSample,
+    armySize,
+    castleSize,
+    moduleOwner,
+    pollTimer,
+  },
   {
     env: {
       CONTACT_EMAIL: t.string(),
@@ -160,6 +231,9 @@ const POLL_INTERVAL_MICROS = 60_000_000n;
 const FETCH_TIMEOUT = TimeDuration.fromMillis(15_000);
 
 export const init = spacetimedb.init(ctx => {
+  if ([...ctx.db.moduleOwner.iter()].length === 0) {
+    ctx.db.moduleOwner.insert({ identity: ctx.sender });
+  }
   for (const f of FACTIONS) {
     if (!ctx.db.faction.name.find(f.name)) ctx.db.faction.insert(f);
   }
@@ -172,6 +246,7 @@ export const init = spacetimedb.init(ctx => {
         lastPolledAt: undefined,
         lastSuccessAt: undefined,
         lastError: undefined,
+        lastStrengthSampleAt: undefined,
       });
     }
   }
@@ -317,6 +392,8 @@ function applySync(tx: Tx, leagueName: string, sync: ParsedSync, now: Timestamp)
     }
   }
 
+  recordStrengthSamples(tx, leagueName, sync, now);
+
   const row = tx.db.league.name.find(leagueName);
   if (row) {
     tx.db.league.name.update({
@@ -327,6 +404,31 @@ function applySync(tx: Tx, leagueName: string, sync: ParsedSync, now: Timestamp)
       lastError: undefined,
     });
   }
+}
+
+function recordStrengthSamples(tx: Tx, leagueName: string, sync: ParsedSync, now: Timestamp) {
+  const row = tx.db.league.name.find(leagueName);
+  if (!row) return;
+  const nowMicros = now.microsSinceUnixEpoch;
+  const lastSampled = row.lastStrengthSampleAt?.microsSinceUnixEpoch;
+  if (!shouldSampleStrength(lastSampled, nowMicros)) return;
+
+  for (const c of sync.castles) {
+    tx.db.castleStrengthSample.insert({
+      id: 0n,
+      league: leagueName,
+      index: c.index,
+      relativeStrength: c.relativeStrength,
+      sampledAt: now,
+    });
+  }
+
+  const expired = [...tx.db.castleStrengthSample.byLeagueCastle.filter(leagueName)].filter(s =>
+    isExpiredStrengthSample(s.sampledAt.microsSinceUnixEpoch, nowMicros)
+  );
+  for (const s of expired) tx.db.castleStrengthSample.id.delete(s.id);
+
+  tx.db.league.name.update({ ...row, lastStrengthSampleAt: now });
 }
 
 function recordError(tx: Tx, leagueName: string, message: string, now: Timestamp) {
@@ -355,3 +457,58 @@ function toState(row: {
     flags: [...row.flags],
   };
 }
+
+// Config reducers. Only the identity that published the module can call them.
+// Everything else stays read-only for clients.
+function requireOwner(ctx: Tx) {
+  if (!ctx.db.moduleOwner.identity.find(ctx.sender)) {
+    throw new SenderError('Only the module owner can change configuration');
+  }
+}
+
+function requireLeague(ctx: Tx, league: string) {
+  if (!ctx.db.league.name.find(league)) throw new SenderError(`Unknown league: ${league}`);
+}
+
+// Creates or updates the base army power for a size. Power is in millions at 100% strength.
+export const setArmySize = spacetimedb.reducer(
+  { league: t.string(), size: t.string(), basePowerMillions: t.f64() },
+  (ctx, { league, size, basePowerMillions }) => {
+    requireOwner(ctx);
+    requireLeague(ctx, league);
+    const name = size.trim();
+    if (name === '') throw new SenderError('size must not be empty');
+    if (!Number.isFinite(basePowerMillions) || basePowerMillions <= 0) {
+      throw new SenderError('basePowerMillions must be a positive number');
+    }
+    const existing = [...ctx.db.armySize.byLeagueSize.filter([league, name])][0];
+    if (existing) {
+      ctx.db.armySize.id.update({ ...existing, basePowerMillions, updatedAt: ctx.timestamp });
+    } else {
+      ctx.db.armySize.insert({ id: 0n, league, size: name, basePowerMillions, updatedAt: ctx.timestamp });
+    }
+  }
+);
+
+// Maps a castle to a size. An empty size removes the mapping.
+export const setCastleSize = spacetimedb.reducer(
+  { league: t.string(), index: t.u32(), size: t.string() },
+  (ctx, { league, index, size }) => {
+    requireOwner(ctx);
+    requireLeague(ctx, league);
+    if (![...ctx.db.castle.byLeague.filter(league)].some(c => c.index === index)) {
+      throw new SenderError(`Unknown castle ${index} in ${league}`);
+    }
+    const name = size.trim();
+    const existing = [...ctx.db.castleSize.byLeagueCastle.filter([league, index])][0];
+    if (name === '') {
+      if (existing) ctx.db.castleSize.id.delete(existing.id);
+      return;
+    }
+    if (existing) {
+      ctx.db.castleSize.id.update({ ...existing, size: name, updatedAt: ctx.timestamp });
+    } else {
+      ctx.db.castleSize.insert({ id: 0n, league, index, size: name, updatedAt: ctx.timestamp });
+    }
+  }
+);
