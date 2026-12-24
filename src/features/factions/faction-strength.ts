@@ -28,7 +28,7 @@ export type FactionStrengthOverview = {
   rows: FactionStrengthRow[];
 };
 
-function clampFraction(value: number): number {
+export function clampFraction(value: number): number {
   if (!Number.isFinite(value)) return 0;
   return Math.min(1, Math.max(0, value));
 }

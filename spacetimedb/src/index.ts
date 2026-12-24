@@ -1,6 +1,13 @@
-import { schema, table, t, SenderError, type InferSchema, type ReducerCtx } from 'spacetimedb/server';
-import { ScheduleAt, Timestamp, TimeDuration } from 'spacetimedb';
-import { CASTLE_NAMES } from './castle-names';
+import {
+  schema,
+  table,
+  t,
+  SenderError,
+  type InferSchema,
+  type ReducerCtx,
+} from "spacetimedb/server";
+import { ScheduleAt, Timestamp, TimeDuration } from "spacetimedb";
+import { CASTLE_NAMES } from "./castle-names";
 import {
   isOwnershipChange,
   leagueApiUrl,
@@ -11,11 +18,11 @@ import {
   type CastleLayout,
   type CastleState,
   type ParsedSync,
-} from './sync';
-import { isExpiredStrengthSample, shouldSampleStrength } from './strength';
+} from "./sync";
+import { isExpiredStrengthSample, shouldSampleStrength } from "./strength";
 
 const league = table(
-  { name: 'league', public: true },
+  { name: "league", public: true },
   {
     name: t.string().primaryKey(),
     active: t.bool(),
@@ -23,23 +30,27 @@ const league = table(
     lastPolledAt: t.option(t.timestamp()),
     lastSuccessAt: t.option(t.timestamp()),
     lastError: t.option(t.string()),
-    lastStrengthSampleAt: t.option(t.timestamp()),
-  }
+    lastStrengthSampleAt: t
+      .option(t.timestamp())
+      .default(new Timestamp(BigInt(0))),
+  },
 );
 
 const faction = table(
-  { name: 'faction', public: true },
+  { name: "faction", public: true },
   {
     name: t.string().primaryKey(),
     color: t.string(),
-  }
+  },
 );
 
 const castle = table(
   {
-    name: 'castle',
+    name: "castle",
     public: true,
-    indexes: [{ accessor: 'byLeague', algorithm: 'btree', columns: ['league'] }],
+    indexes: [
+      { accessor: "byLeague", algorithm: "btree", columns: ["league"] },
+    ],
   },
   {
     id: t.u64().primaryKey().autoInc(),
@@ -49,14 +60,16 @@ const castle = table(
     blockX: t.i32(),
     blockY: t.i32(),
     adjacentIndices: t.array(t.u32()),
-  }
+  },
 );
 
 const castleState = table(
   {
-    name: 'castle_state',
+    name: "castle_state",
     public: true,
-    indexes: [{ accessor: 'byLeague', algorithm: 'btree', columns: ['league'] }],
+    indexes: [
+      { accessor: "byLeague", algorithm: "btree", columns: ["league"] },
+    ],
   },
   {
     id: t.u64().primaryKey().autoInc(),
@@ -69,14 +82,16 @@ const castleState = table(
     commanders: t.u32(),
     flags: t.array(t.string()),
     updatedAt: t.timestamp(),
-  }
+  },
 );
 
 const ownershipChange = table(
   {
-    name: 'ownership_change',
+    name: "ownership_change",
     public: true,
-    indexes: [{ accessor: 'byLeague', algorithm: 'btree', columns: ['league'] }],
+    indexes: [
+      { accessor: "byLeague", algorithm: "btree", columns: ["league"] },
+    ],
   },
   {
     id: t.u64().primaryKey().autoInc(),
@@ -88,14 +103,16 @@ const ownershipChange = table(
     relativeStrength: t.f64(),
     capturedAt: t.timestamp(),
     recordedAt: t.timestamp(),
-  }
+  },
 );
 
 const snapshot = table(
   {
-    name: 'snapshot',
+    name: "snapshot",
     public: true,
-    indexes: [{ accessor: 'byLeague', algorithm: 'btree', columns: ['league'] }],
+    indexes: [
+      { accessor: "byLeague", algorithm: "btree", columns: ["league"] },
+    ],
   },
   {
     id: t.u64().primaryKey().autoInc(),
@@ -103,14 +120,16 @@ const snapshot = table(
     takenAt: t.timestamp(),
     lastUpdate: t.string(),
     castleCount: t.u32(),
-  }
+  },
 );
 
 const snapshotCastle = table(
   {
-    name: 'snapshot_castle',
+    name: "snapshot_castle",
     public: true,
-    indexes: [{ accessor: 'bySnapshot', algorithm: 'btree', columns: ['snapshotId'] }],
+    indexes: [
+      { accessor: "bySnapshot", algorithm: "btree", columns: ["snapshotId"] },
+    ],
   },
   {
     id: t.u64().primaryKey().autoInc(),
@@ -123,15 +142,21 @@ const snapshotCastle = table(
     relativeStrength: t.f64(),
     commanders: t.u32(),
     flags: t.array(t.string()),
-  }
+  },
 );
 
 // One row per castle per sample time. Only the last two hours are kept.
 const castleStrengthSample = table(
   {
-    name: 'castle_strength_sample',
+    name: "castle_strength_sample",
     public: true,
-    indexes: [{ accessor: 'byLeagueCastle', algorithm: 'btree', columns: ['league', 'index'] }],
+    indexes: [
+      {
+        accessor: "byLeagueCastle",
+        algorithm: "btree",
+        columns: ["league", "index"],
+      },
+    ],
   },
   {
     id: t.u64().primaryKey().autoInc(),
@@ -139,15 +164,21 @@ const castleStrengthSample = table(
     index: t.u32(),
     relativeStrength: t.f64(),
     sampledAt: t.timestamp(),
-  }
+  },
 );
 
 // Config, written only by the module owner. Base army power at 100% strength, per size.
 const armySize = table(
   {
-    name: 'army_size',
+    name: "army_size",
     public: true,
-    indexes: [{ accessor: 'byLeagueSize', algorithm: 'btree', columns: ['league', 'size'] }],
+    indexes: [
+      {
+        accessor: "byLeagueSize",
+        algorithm: "btree",
+        columns: ["league", "size"],
+      },
+    ],
   },
   {
     id: t.u64().primaryKey().autoInc(),
@@ -155,15 +186,21 @@ const armySize = table(
     size: t.string(),
     basePowerMillions: t.f64(),
     updatedAt: t.timestamp(),
-  }
+  },
 );
 
 // Config, written only by the module owner. Maps a castle index to a size name.
 const castleSize = table(
   {
-    name: 'castle_size',
+    name: "castle_size",
     public: true,
-    indexes: [{ accessor: 'byLeagueCastle', algorithm: 'btree', columns: ['league', 'index'] }],
+    indexes: [
+      {
+        accessor: "byLeagueCastle",
+        algorithm: "btree",
+        columns: ["league", "index"],
+      },
+    ],
   },
   {
     id: t.u64().primaryKey().autoInc(),
@@ -171,23 +208,23 @@ const castleSize = table(
     index: t.u32(),
     size: t.string(),
     updatedAt: t.timestamp(),
-  }
+  },
 );
 
 // Private. Holds the identity that published the module. Config reducers require it.
 const moduleOwner = table(
-  { name: 'module_owner' },
+  { name: "module_owner" },
   {
     identity: t.identity().primaryKey(),
-  }
+  },
 );
 
 const pollTimer = table(
-  { name: 'poll_timer' },
+  { name: "poll_timer" },
   {
     scheduledId: t.u64().primaryKey().autoInc(),
     scheduledAt: t.scheduleAt(),
-  }
+  },
 );
 
 const spacetimedb = schema(
@@ -210,7 +247,7 @@ const spacetimedb = schema(
       CONTACT_EMAIL: t.string(),
       APP_VERSION: t.string(),
     },
-  }
+  },
 );
 
 export default spacetimedb;
@@ -218,19 +255,19 @@ export default spacetimedb;
 type Tx = ReducerCtx<InferSchema<typeof spacetimedb>>;
 
 const FACTIONS = [
-  { name: 'Ezomyte', color: '#3b82f6' },
-  { name: 'Maraketh', color: '#f59e0b' },
-  { name: 'Karui', color: '#10b981' },
+  { name: "Ezomyte", color: "#3b82f6" },
+  { name: "Maraketh", color: "#f59e0b" },
+  { name: "Karui", color: "#10b981" },
 ];
 
 // Full API league names, as they appear in the endpoint path. Only the base league is
 // active for now. HC, SSF and HC SSF variants are added as rows here later.
-const LEAGUES = ['Conquerors of Wraeclast'];
+const LEAGUES = ["Conquerors of Wraeclast"];
 
 const POLL_INTERVAL_MICROS = 60_000_000n;
 const FETCH_TIMEOUT = TimeDuration.fromMillis(15_000);
 
-export const init = spacetimedb.init(ctx => {
+export const init = spacetimedb.init((ctx) => {
   if ([...ctx.db.moduleOwner.iter()].length === 0) {
     ctx.db.moduleOwner.insert({ identity: ctx.sender });
   }
@@ -251,7 +288,10 @@ export const init = spacetimedb.init(ctx => {
     }
   }
   if ([...ctx.db.pollTimer.iter()].length === 0) {
-    ctx.db.pollTimer.insert({ scheduledId: 0n, scheduledAt: ScheduleAt.interval(POLL_INTERVAL_MICROS) });
+    ctx.db.pollTimer.insert({
+      scheduledId: 0n,
+      scheduledAt: ScheduleAt.interval(POLL_INTERVAL_MICROS),
+    });
   }
 });
 
@@ -259,11 +299,11 @@ export const pollCastles = spacetimedb.procedure(
   { onSchedule: pollTimer },
   { timer: pollTimer.rowType },
   t.unit(),
-  ctx => {
+  (ctx) => {
     if (!ctx.sender.isEqual(ctx.databaseIdentity)) return {};
 
-    const leagues = ctx.withTx(tx =>
-      [...tx.db.league.iter()].filter(l => l.active).map(l => l.name)
+    const leagues = ctx.withTx((tx) =>
+      [...tx.db.league.iter()].filter((l) => l.active).map((l) => l.name),
     );
     const contact = ctx.env.CONTACT_EMAIL;
     const version = ctx.env.APP_VERSION;
@@ -274,8 +314,8 @@ export const pollCastles = spacetimedb.procedure(
       try {
         const res = ctx.http.fetch(leagueApiUrl(name), {
           headers: {
-            'User-Agent': userAgent(contact, version),
-            Accept: 'application/json',
+            "User-Agent": userAgent(contact, version),
+            Accept: "application/json",
           },
           timeout: FETCH_TIMEOUT,
         });
@@ -285,19 +325,29 @@ export const pollCastles = spacetimedb.procedure(
         error = e instanceof Error ? e.message : String(e);
       }
 
-      ctx.withTx(tx => {
+      ctx.withTx((tx) => {
         if (parsed) applySync(tx, name, parsed, ctx.timestamp);
-        else recordError(tx, name, error ?? 'unknown error', ctx.timestamp);
+        else recordError(tx, name, error ?? "unknown error", ctx.timestamp);
       });
     }
     return {};
-  }
+  },
 );
 
-function applySync(tx: Tx, leagueName: string, sync: ParsedSync, now: Timestamp) {
-  const layouts = new Map([...tx.db.castle.byLeague.filter(leagueName)].map(c => [c.index, c]));
-  const states = new Map([...tx.db.castleState.byLeague.filter(leagueName)].map(s => [s.index, s]));
-  const hasSnapshot = [...tx.db.snapshot.byLeague.filter(leagueName)].length > 0;
+function applySync(
+  tx: Tx,
+  leagueName: string,
+  sync: ParsedSync,
+  now: Timestamp,
+) {
+  const layouts = new Map(
+    [...tx.db.castle.byLeague.filter(leagueName)].map((c) => [c.index, c]),
+  );
+  const states = new Map(
+    [...tx.db.castleState.byLeague.filter(leagueName)].map((s) => [s.index, s]),
+  );
+  const hasSnapshot =
+    [...tx.db.snapshot.byLeague.filter(leagueName)].length > 0;
 
   for (const incoming of sync.castles) {
     const layout: CastleLayout = {
@@ -310,7 +360,10 @@ function applySync(tx: Tx, leagueName: string, sync: ParsedSync, now: Timestamp)
     const existingLayout = layouts.get(incoming.index);
     if (!existingLayout) {
       tx.db.castle.insert({ id: 0n, league: leagueName, name, ...layout });
-    } else if (existingLayout.name !== name || !sameLayout(existingLayout, layout)) {
+    } else if (
+      existingLayout.name !== name ||
+      !sameLayout(existingLayout, layout)
+    ) {
       tx.db.castle.id.update({ ...existingLayout, name, ...layout });
     }
 
@@ -406,7 +459,12 @@ function applySync(tx: Tx, leagueName: string, sync: ParsedSync, now: Timestamp)
   }
 }
 
-function recordStrengthSamples(tx: Tx, leagueName: string, sync: ParsedSync, now: Timestamp) {
+function recordStrengthSamples(
+  tx: Tx,
+  leagueName: string,
+  sync: ParsedSync,
+  now: Timestamp,
+) {
   const row = tx.db.league.name.find(leagueName);
   if (!row) return;
   const nowMicros = now.microsSinceUnixEpoch;
@@ -423,15 +481,22 @@ function recordStrengthSamples(tx: Tx, leagueName: string, sync: ParsedSync, now
     });
   }
 
-  const expired = [...tx.db.castleStrengthSample.byLeagueCastle.filter(leagueName)].filter(s =>
-    isExpiredStrengthSample(s.sampledAt.microsSinceUnixEpoch, nowMicros)
+  const expired = [
+    ...tx.db.castleStrengthSample.byLeagueCastle.filter(leagueName),
+  ].filter((s) =>
+    isExpiredStrengthSample(s.sampledAt.microsSinceUnixEpoch, nowMicros),
   );
   for (const s of expired) tx.db.castleStrengthSample.id.delete(s.id);
 
   tx.db.league.name.update({ ...row, lastStrengthSampleAt: now });
 }
 
-function recordError(tx: Tx, leagueName: string, message: string, now: Timestamp) {
+function recordError(
+  tx: Tx,
+  leagueName: string,
+  message: string,
+  now: Timestamp,
+) {
   const row = tx.db.league.name.find(leagueName);
   if (row) {
     tx.db.league.name.update({ ...row, lastPolledAt: now, lastError: message });
@@ -462,12 +527,13 @@ function toState(row: {
 // Everything else stays read-only for clients.
 function requireOwner(ctx: Tx) {
   if (!ctx.db.moduleOwner.identity.find(ctx.sender)) {
-    throw new SenderError('Only the module owner can change configuration');
+    throw new SenderError("Only the module owner can change configuration");
   }
 }
 
 function requireLeague(ctx: Tx, league: string) {
-  if (!ctx.db.league.name.find(league)) throw new SenderError(`Unknown league: ${league}`);
+  if (!ctx.db.league.name.find(league))
+    throw new SenderError(`Unknown league: ${league}`);
 }
 
 // Creates or updates the base army power for a size. Power is in millions at 100% strength.
@@ -477,17 +543,29 @@ export const setArmySize = spacetimedb.reducer(
     requireOwner(ctx);
     requireLeague(ctx, league);
     const name = size.trim();
-    if (name === '') throw new SenderError('size must not be empty');
+    if (name === "") throw new SenderError("size must not be empty");
     if (!Number.isFinite(basePowerMillions) || basePowerMillions <= 0) {
-      throw new SenderError('basePowerMillions must be a positive number');
+      throw new SenderError("basePowerMillions must be a positive number");
     }
-    const existing = [...ctx.db.armySize.byLeagueSize.filter([league, name])][0];
+    const existing = [
+      ...ctx.db.armySize.byLeagueSize.filter([league, name]),
+    ][0];
     if (existing) {
-      ctx.db.armySize.id.update({ ...existing, basePowerMillions, updatedAt: ctx.timestamp });
+      ctx.db.armySize.id.update({
+        ...existing,
+        basePowerMillions,
+        updatedAt: ctx.timestamp,
+      });
     } else {
-      ctx.db.armySize.insert({ id: 0n, league, size: name, basePowerMillions, updatedAt: ctx.timestamp });
+      ctx.db.armySize.insert({
+        id: 0n,
+        league,
+        size: name,
+        basePowerMillions,
+        updatedAt: ctx.timestamp,
+      });
     }
-  }
+  },
 );
 
 // Maps a castle to a size. An empty size removes the mapping.
@@ -496,19 +574,33 @@ export const setCastleSize = spacetimedb.reducer(
   (ctx, { league, index, size }) => {
     requireOwner(ctx);
     requireLeague(ctx, league);
-    if (![...ctx.db.castle.byLeague.filter(league)].some(c => c.index === index)) {
+    if (
+      ![...ctx.db.castle.byLeague.filter(league)].some((c) => c.index === index)
+    ) {
       throw new SenderError(`Unknown castle ${index} in ${league}`);
     }
     const name = size.trim();
-    const existing = [...ctx.db.castleSize.byLeagueCastle.filter([league, index])][0];
-    if (name === '') {
+    const existing = [
+      ...ctx.db.castleSize.byLeagueCastle.filter([league, index]),
+    ][0];
+    if (name === "") {
       if (existing) ctx.db.castleSize.id.delete(existing.id);
       return;
     }
     if (existing) {
-      ctx.db.castleSize.id.update({ ...existing, size: name, updatedAt: ctx.timestamp });
+      ctx.db.castleSize.id.update({
+        ...existing,
+        size: name,
+        updatedAt: ctx.timestamp,
+      });
     } else {
-      ctx.db.castleSize.insert({ id: 0n, league, index, size: name, updatedAt: ctx.timestamp });
+      ctx.db.castleSize.insert({
+        id: 0n,
+        league,
+        index,
+        size: name,
+        updatedAt: ctx.timestamp,
+      });
     }
-  }
+  },
 );

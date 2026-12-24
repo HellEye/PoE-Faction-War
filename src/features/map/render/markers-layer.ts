@@ -6,11 +6,14 @@ import { loadImageTexture, lucideTexture } from './textures';
 
 const MARKER_RADIUS = 6;
 const HALO_RADIUS = MARKER_RADIUS + 3;
+// Strength arc around the pin, in marker-local units. It sits just outside the dot.
+const STRENGTH_RING_RADIUS = MARKER_RADIUS + 2.5;
+const STRENGTH_RING_WIDTH = 2;
 const FLAG_SIZE = 7;
 const PIXEL_STROKE = 2;
 // On-screen marker radius at fit zoom, and how much it grows as you zoom in.
 // The exponent is below 1, so markers stay large when zoomed out and don't balloon when zoomed in.
-const BASE_SCREEN_RADIUS = 8;
+const BASE_SCREEN_RADIUS = 6.5;
 const RADIUS_ZOOM_EXPONENT = 0.4;
 const LABEL_GAP_PX = 4;
 const LABEL_SIZE_PX = 11;
@@ -20,6 +23,23 @@ const LABEL_RESOLUTION = Math.max(2, window.devicePixelRatio * 2);
 const FALLBACK_COLOR = 0x64748b;
 
 type Placed = { id: number; x: number; y: number };
+
+/** Track plus progress arc (clockwise from 12 o'clock) showing castle strength. */
+function strengthRing(strength: number | null, color: number): Graphics {
+  const ring = new Graphics();
+  const width = STRENGTH_RING_WIDTH;
+  ring.circle(0, 0, STRENGTH_RING_RADIUS).stroke({ width, color, alpha: 0.25 });
+  if (strength === null || strength <= 0) return ring;
+  const start = -Math.PI / 2;
+  if (strength >= 1) {
+    ring.circle(0, 0, STRENGTH_RING_RADIUS).stroke({ width, color });
+  } else {
+    ring
+      .arc(0, 0, STRENGTH_RING_RADIUS, start, start + strength * Math.PI * 2)
+      .stroke({ width, color });
+  }
+  return ring;
+}
 
 /** Castle markers: icon or dot, status flags, name labels and the selection ring. */
 export class MarkersLayer {
@@ -84,7 +104,7 @@ export class MarkersLayer {
     this.selectionRing.clear();
     const selected = this.placed.find(p => p.id === this.selectedId);
     if (!selected) return;
-    const radius = (this.screenRadius() + 4) / this.viewportScale;
+    const radius = (this.outerRingScreenRadius() + 3) / this.viewportScale;
     this.selectionRing
       .circle(selected.x, selected.y, radius)
       .stroke({ width: PIXEL_STROKE / this.viewportScale, color: 0xffffff });
@@ -98,14 +118,20 @@ export class MarkersLayer {
     return BASE_SCREEN_RADIUS * Math.pow(this.zoom(), RADIUS_ZOOM_EXPONENT);
   }
 
+  /** Screen radius of the outer edge of the strength arc. */
+  private outerRingScreenRadius() {
+    return (this.screenRadius() * (STRENGTH_RING_RADIUS + STRENGTH_RING_WIDTH / 2)) / MARKER_RADIUS;
+  }
+
   /** Scales each marker to its screen radius and keeps labels a constant size on screen. */
   private applyZoom() {
     const radius = this.screenRadius();
+    const labelOffset = this.outerRingScreenRadius() + LABEL_GAP_PX;
     const showLabels = this.zoom() >= LABEL_MIN_ZOOM;
     for (const { node, label } of this.nodes) {
       node.scale.set(radius / (MARKER_RADIUS * this.viewportScale));
       label.scale.set(1 / this.viewportScale);
-      label.position.set(node.position.x, node.position.y + (radius + LABEL_GAP_PX) / this.viewportScale);
+      label.position.set(node.position.x, node.position.y + labelOffset / this.viewportScale);
       label.visible = showLabels;
     }
     this.drawSelectionRing();
@@ -135,6 +161,7 @@ export class MarkersLayer {
       const fallback = cssColorToNumber(marker.color, FALLBACK_COLOR);
       const halo = new Graphics().circle(0, 0, HALO_RADIUS).fill({ color: fallback, alpha: 0.25 });
       node.addChild(halo);
+      node.addChild(strengthRing(marker.strength, fallback));
       const dot = new Graphics()
         .circle(0, 0, MARKER_RADIUS)
         .fill({ color: fallback })

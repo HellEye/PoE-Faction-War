@@ -10,10 +10,16 @@ import type { MapConnection, MapLayer, MapMarker } from './map-types';
 import { formatFlags, formatTimestamp, isBloodMoon, isUnderAttack } from './castle-status';
 import { colorForFaction, UNKNOWN_COLOR, useLeagueData } from './use-league-data';
 import { landscapeBounds, resolveLandscape } from './landscape';
-import { computeInfluenceRegions, unionRegions, type Bounds, type InfluenceRegion } from './geometry';
+import {
+  claimedTerritory,
+  computeInfluenceRegions,
+  unclaimedTerritory,
+  type Bounds,
+  type InfluenceRegion,
+} from './geometry';
 import { useMapStore } from './store';
 import { FactionStrengthCompact } from '../factions/faction-strength-compact';
-import { castlesForStrengthView, computeFactionStrength } from '../factions/faction-strength';
+import { castlesForStrengthView, clampFraction, computeFactionStrength } from '../factions/faction-strength';
 import { useStrengthViewStore } from '../factions/strength-view-store';
 import { FloatingPanels, type FloatingPanel } from './floating-panels';
 import { usePanelStore } from './panel-store';
@@ -79,8 +85,12 @@ export function CastleMapPage({ focusCastleId }: { focusCastleId: number | null 
   }, [castles, bounds]);
 
   const layers = useMemo<MapLayer[]>(() => {
-    const groups = new Map<string, { color: string; style: 'owned' | 'unknown'; regions: MultiPolygon[] }>();
-    const unclaimed: MultiPolygon[] = [];
+    const groups = new Map<
+      string,
+      { color: string; style: 'owned' | 'unknown'; cells: MultiPolygon[]; discs: MultiPolygon[] }
+    >();
+    const allCells: MultiPolygon[] = [];
+    const allDiscs: MultiPolygon[] = [];
     for (const castle of castles) {
       const owner = stateByIndex.get(castle.index)?.faction;
       const key = owner !== undefined ? `faction-${owner}` : 'unknown';
@@ -89,24 +99,27 @@ export function CastleMapPage({ focusCastleId }: { focusCastleId: number | null 
         group = {
           color: colorForFaction(owner, factionByName),
           style: owner === undefined ? 'unknown' : 'owned',
-          regions: [],
+          cells: [],
+          discs: [],
         };
         groups.set(key, group);
       }
       const region = regionsByIndex.get(castle.index);
       if (!region) continue;
-      group.regions.push(region.claimed);
-      unclaimed.push(region.unclaimed);
+      group.cells.push(region.cell);
+      group.discs.push(region.disc);
+      allCells.push(region.cell);
+      allDiscs.push(region.disc);
     }
     const ownedLayers = [...groups.entries()].map(([key, group]) => ({
       key,
       color: group.color,
       style: group.style,
-      region: unionRegions(group.regions),
+      region: claimedTerritory(group.cells, group.discs),
     }));
     // Drawn first so faction areas sit on top of the gray.
     return [
-      { key: 'unclaimed', color: UNCLAIMED_COLOR, style: 'unclaimed', region: unionRegions(unclaimed) },
+      { key: 'unclaimed', color: UNCLAIMED_COLOR, style: 'unclaimed', region: unclaimedTerritory(allCells, allDiscs) },
       ...ownedLayers,
     ];
   }, [castles, stateByIndex, factionByName, regionsByIndex]);
@@ -150,6 +163,7 @@ export function CastleMapPage({ focusCastleId }: { focusCastleId: number | null 
         icon: owner !== undefined ? getFactionIcon(owner) : undefined,
         underAttack: isUnderAttack(flags),
         bloodMoon: isBloodMoon(flags),
+        strength: state ? clampFraction(state.relativeStrength) : null,
       };
     });
   }, [castles, stateByIndex, factionByName]);

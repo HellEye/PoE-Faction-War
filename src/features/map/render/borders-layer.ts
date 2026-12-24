@@ -1,7 +1,7 @@
-import { Container, Graphics } from 'pixi.js';
-import type { MapLayer } from '../map-types';
-import { dashRegion, fillRegion, strokeRegion } from './strokes';
-import { cssColorToNumber } from './theme';
+import { Container, Graphics } from "pixi.js";
+import type { MapLayer } from "../map-types";
+import { dashRegion, fillRegion, strokeRegion } from "./strokes";
+import { cssColorToNumber } from "./theme";
 
 const PIXEL_STROKE = 1.5;
 const PIXEL_GLOW = 8;
@@ -22,7 +22,7 @@ export class BordersLayer {
   private scale = 1;
 
   constructor() {
-    this.container.eventMode = 'none';
+    this.container.eventMode = "none";
     this.container.addChild(this.fills, this.glow, this.strokes);
   }
 
@@ -47,14 +47,18 @@ export class BordersLayer {
     for (const layer of this.layers) {
       const color = cssColorToNumber(layer.color, FALLBACK_COLOR);
 
-      if (layer.style === 'unclaimed') {
+      if (layer.style === "unclaimed") {
         fillRegion(this.fills, layer.region, color, UNCLAIMED_FILL_ALPHA);
         continue;
       }
 
-      if (layer.style === 'unknown') {
+      if (layer.style === "unknown") {
         fillRegion(this.fills, layer.region, color, UNKNOWN_FILL_ALPHA);
-        dashRegion(this.strokes, layer.region, UNKNOWN_DASH, { width, color, join: 'round' });
+        dashRegion(this.strokes, layer.region, UNKNOWN_DASH, {
+          width,
+          color,
+          join: "round",
+        });
         continue;
       }
 
@@ -63,9 +67,9 @@ export class BordersLayer {
         width: PIXEL_GLOW / this.scale,
         color,
         alpha: GLOW_ALPHA,
-        join: 'round',
+        join: "round",
       });
-      strokeRegion(this.strokes, layer.region, { width, color, join: 'round' });
+      strokeRegion(this.strokes, layer.region, { width, color, join: "round" });
     }
   }
 }

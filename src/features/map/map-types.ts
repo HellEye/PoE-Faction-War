@@ -26,4 +26,6 @@ export type MapMarker = {
   icon?: string;
   underAttack: boolean;
   bloodMoon: boolean;
+  // Castle strength as a fraction clamped to [0, 1], or null when unknown.
+  strength: number | null;
 };
