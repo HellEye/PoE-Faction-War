@@ -7,7 +7,7 @@
     "dev": "vite dev",
     "build": "vite build",
     "preview": "vite preview",
-    "start": "PORT=4000 node .output/server/index.mjs",
+    "start": "node .output/server/index.mjs",
     "spacetime:generate": "spacetime generate --lang typescript --out-dir src/module_bindings --module-path spacetimedb",
     "spacetime:publish:local": "spacetime publish --module-path spacetimedb --server local",
     "spacetime:publish": "spacetime publish --module-path spacetimedb --server maincloud"
@@ -23,6 +23,7 @@
     "cn": "^0.5.2",
     "d3-delaunay": "^6.0.6",
     "lucide-react": "^1.89.0",
+    "nitro": "^3.0.26122300",
     "pixi-viewport": "^7.1.0",
     "pixi.js": "^8.24.0",
     "polygon-clipping": "^0.15.7",
