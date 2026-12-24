@@ -5,10 +5,11 @@ import { cssColorToNumber } from "./theme";
 
 const PIXEL_STROKE = 1.5;
 const PIXEL_GLOW = 8;
-const OWNED_FILL_ALPHA = 0.22;
-const GLOW_ALPHA = 0.25;
-const UNKNOWN_FILL_ALPHA = 0.08;
-const UNCLAIMED_FILL_ALPHA = 0.14;
+const OWNED_FILL_ALPHA = 0.15;
+const GLOW_ALPHA = 0.15;
+const BORDER_ALPHA = 0.75;
+const UNKNOWN_FILL_ALPHA = 0.05;
+const UNCLAIMED_FILL_ALPHA = 0.1;
 const UNKNOWN_DASH = { dash: 6, gap: 4 };
 const FALLBACK_COLOR = 0x64748b;
 
@@ -57,6 +58,7 @@ export class BordersLayer {
         dashRegion(this.strokes, layer.region, UNKNOWN_DASH, {
           width,
           color,
+          alpha: BORDER_ALPHA,
           join: "round",
         });
         continue;
@@ -69,7 +71,7 @@ export class BordersLayer {
         alpha: GLOW_ALPHA,
         join: "round",
       });
-      strokeRegion(this.strokes, layer.region, { width, color, join: "round" });
+      strokeRegion(this.strokes, layer.region, { width, color, alpha: BORDER_ALPHA, join: "round" });
     }
   }
 }

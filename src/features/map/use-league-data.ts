@@ -1,8 +1,7 @@
 import { useMemo } from 'react';
-import { useTable } from 'spacetimedb/react';
-import { tables } from '../../module_bindings';
 import type { Castle } from '../../module_bindings/types';
 import { LEAGUE } from '../../lib/league';
+import { useLeagueDataStore } from '../data/league-data-store';
 import { computeFrontlineIndices } from './frontline';
 import type { StrengthPoint } from './strength-trend';
 
@@ -12,10 +11,11 @@ export type LeagueCastle = Castle & { frontline: boolean };
 
 // Castles and their state are keyed by API index. Every row is filtered to the current league.
 export function useLeagueData() {
-  const [factions, factionsReady] = useTable(tables.faction);
-  const [castles, castlesReady] = useTable(tables.castle);
-  const [states, statesReady] = useTable(tables.castleState);
-  const [samples, samplesReady] = useTable(tables.castleStrengthSample);
+  const factions = useLeagueDataStore(s => s.factions);
+  const castles = useLeagueDataStore(s => s.castles);
+  const states = useLeagueDataStore(s => s.states);
+  const samples = useLeagueDataStore(s => s.samples);
+  const ready = useLeagueDataStore(s => s.loaded);
 
   const leagueCastles = useMemo(() => castles.filter(c => c.league === LEAGUE), [castles]);
   const stateByIndex = useMemo(
@@ -52,7 +52,7 @@ export function useLeagueData() {
     stateByIndex,
     factionByName,
     samplesByIndex,
-    ready: factionsReady && castlesReady && statesReady && samplesReady,
+    ready,
   };
 }
 

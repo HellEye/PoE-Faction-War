@@ -21,7 +21,7 @@ export function FloatingPanels({ panels }: { panels: FloatingPanel[] }) {
 
   return (
     <>
-      <div className="pointer-events-none absolute inset-y-3 right-14 z-10 flex w-[min(18rem,calc(100%-5rem))] flex-col gap-3">
+      <div className="pointer-events-none absolute inset-y-3 right-14 z-10 flex w-[min(20rem,calc(100%-5rem))] flex-col gap-3">
         {openPanels.map(panel => (
           <section
             key={panel.id}

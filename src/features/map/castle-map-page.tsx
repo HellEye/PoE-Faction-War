@@ -1,5 +1,5 @@
 import { useEffect, useMemo } from 'react';
-import { BookOpen, Castle, Swords } from 'lucide-react';
+import { BookOpen, Castle, Settings, Swords } from 'lucide-react';
 import type { MultiPolygon } from 'polygon-clipping';
 import { SiteHeader } from '../../components/site-header';
 import { getFactionIcon } from '../../lib/factions';
@@ -22,7 +22,10 @@ import { castlesForStrengthView, clampFraction, computeFactionStrength } from '.
 import { useStrengthViewStore } from '../factions/strength-view-store';
 import { FloatingPanels, type FloatingPanel } from './floating-panels';
 import { CastleDetail } from './castle-detail';
+import { MapKey } from './map-key';
 import { usePanelStore } from './panel-store';
+import { useSettingsStore } from '../settings/settings-store';
+import { SettingsPanel } from '../settings/settings-panel';
 
 const MAP_PADDING = 100;
 // The API gives small block coordinates; scale them to the landscape's map units.
@@ -142,6 +145,7 @@ export function CastleMapPage({ focusCastleId }: { focusCastleId: number | null 
           to: toAtlasSpace(other.blockX, other.blockY),
           sameFaction: owner !== undefined && owner === otherOwner,
           color: colorForFaction(owner, factionByName),
+          frontline: castle.frontline && other.frontline,
         });
       }
     }
@@ -164,9 +168,14 @@ export function CastleMapPage({ focusCastleId }: { focusCastleId: number | null 
         underAttack: isUnderAttack(flags),
         bloodMoon: isBloodMoon(flags),
         strength: state ? clampFraction(state.relativeStrength) : null,
+        frontline: castle.frontline,
       };
     });
   }, [castles, stateByIndex, factionByName]);
+
+  const strengthRings = useSettingsStore(s => s.strengthRings);
+  const links = useSettingsStore(s => s.links);
+  const displaySettings = useMemo(() => ({ strengthRings, links }), [strengthRings, links]);
 
   const selectedCastle = selectedIndex !== null ? castleByIndex.get(selectedIndex) : undefined;
   const selectedState = selectedIndex !== null ? stateByIndex.get(selectedIndex) : undefined;
@@ -204,21 +213,19 @@ export function CastleMapPage({ focusCastleId }: { focusCastleId: number | null 
       id: 'strength',
       label: 'Faction strength',
       icon: Swords,
-      content: <FactionStrengthCompact overview={strengthOverview} frontlineOnly={frontlineOnly} />,
+      content: <FactionStrengthCompact overview={strengthOverview} />,
     },
     {
       id: 'key',
       label: 'Key',
       icon: BookOpen,
-      content: (
-        <ul className="flex flex-col gap-1 text-muted-foreground">
-          <li>Amber triangle: under attack</li>
-          <li>Red drop: blood moon</li>
-          <li>Gray area: beyond the castle's influence</li>
-          <li>Solid line: adjacent castles, same faction</li>
-          <li>Dashed line: adjacent castles, different faction</li>
-        </ul>
-      ),
+      content: <MapKey />,
+    },
+    {
+      id: 'settings',
+      label: 'Settings',
+      icon: Settings,
+      content: <SettingsPanel />,
     },
   ];
 
@@ -242,6 +249,7 @@ export function CastleMapPage({ focusCastleId }: { focusCastleId: number | null 
               connections={connections}
               markers={markers}
               selectedId={selectedIndex}
+              displaySettings={displaySettings}
               focusId={focusCastleId}
               onSelect={selectCastle}
             />

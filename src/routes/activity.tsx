@@ -1,13 +1,12 @@
 import { ClientOnly, createFileRoute, Link } from '@tanstack/react-router';
 import { useMemo } from 'react';
-import { useTable } from 'spacetimedb/react';
-import { tables } from '../module_bindings';
 import { FactionMark } from '../components/faction-mark';
 import { SiteHeader } from '../components/site-header';
 import { LEAGUE } from '../lib/league';
 import { formatTimestamp } from '../features/map/castle-status';
 import { castleMapLink } from '../features/map/castle-link';
 import { colorForFaction, UNKNOWN_COLOR, useLeagueData } from '../features/map/use-league-data';
+import { useLeagueDataStore } from '../features/data/league-data-store';
 
 const MAX_CHANGES = 100;
 
@@ -24,8 +23,8 @@ function ActivityPage() {
 }
 
 function ActivityFeed() {
-  const { factionByName, castleByIndex, ready: leagueReady } = useLeagueData();
-  const [changes, changesReady] = useTable(tables.ownershipChange);
+  const { factionByName, castleByIndex, ready } = useLeagueData();
+  const changes = useLeagueDataStore(s => s.changes);
 
   const rows = useMemo(
     () =>
@@ -35,8 +34,6 @@ function ActivityFeed() {
         .slice(0, MAX_CHANGES),
     [changes]
   );
-
-  const ready = leagueReady && changesReady;
 
   return (
     <main className="mx-auto max-w-4xl p-6">

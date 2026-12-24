@@ -9,6 +9,7 @@ import { TanStackRouterDevtools } from '@tanstack/react-router-devtools';
 import appCss from '../index.css?url';
 import { themeInitScript } from '../lib/theme';
 import { AppProviders } from '../features/providers';
+import { LeagueDataSync } from '../features/data/league-data-sync';
 
 export const Route = createRootRoute({
   head: () => ({
@@ -32,6 +33,7 @@ function RootComponent() {
       </head>
       <body className="min-h-screen bg-background text-foreground antialiased">
         <AppProviders>
+          <LeagueDataSync />
           <Outlet />
         </AppProviders>
         <TanStackRouterDevtools position="bottom-right" />

@@ -1,4 +1,10 @@
-import { Crosshair, Flame, Ghost, Sparkles, type LucideIcon } from 'lucide-react';
+import {
+  Crosshair,
+  Flame,
+  Ghost,
+  Sparkles,
+  type LucideIcon,
+} from "lucide-react";
 
 // Landscape is drawn in the same units as castle x/y, relative to START_POINT.
 // Placeholder values: tune once the castle layout and in-game distances are known.
@@ -14,18 +20,32 @@ type FeatureBase = {
 };
 
 export type LandscapeFeature =
-  | (FeatureBase & { kind: 'rect'; x: number; y: number; width: number; height: number; color: string })
-  | (FeatureBase & { kind: 'polygon'; points: Point[]; color: string })
-  | (FeatureBase & { kind: 'icon'; icon: LucideIcon; x: number; y: number; size: number; color: string });
+  | (FeatureBase & {
+      kind: "rect";
+      x: number;
+      y: number;
+      width: number;
+      height: number;
+      color: string;
+    })
+  | (FeatureBase & { kind: "polygon"; points: Point[]; color: string })
+  | (FeatureBase & {
+      kind: "icon";
+      icon: LucideIcon;
+      x: number;
+      y: number;
+      size: number;
+      color: string;
+    });
 
-const FORTRESS = '#94a3b8';
-const SEA = '#38bdf8';
-const LEAGUE = '#a78bfa';
-const START = '#e2e8f0';
+const FORTRESS = "#94a3b8";
+const SEA = "#38bdf8";
+const LEAGUE = "#a78bfa";
+const START = "#e2e8f0";
 
 export const LANDSCAPE_FEATURES: LandscapeFeature[] = [
   // Fortress, top-left: a central keep with four corner towers.
-  { kind: 'rect', key: 'fortress-keep', label: 'Fortress', x: -190, y: -150, width: 130, height: 90, color: FORTRESS },
+  /* { kind: 'rect', key: 'fortress-keep', label: 'Fortress', x: -190, y: -150, width: 130, height: 90, color: FORTRESS },
   { kind: 'rect', key: 'fortress-tower-nw', x: -205, y: -165, width: 30, height: 30, color: FORTRESS },
   { kind: 'rect', key: 'fortress-tower-ne', x: -45, y: -165, width: 30, height: 30, color: FORTRESS },
   { kind: 'rect', key: 'fortress-tower-sw', x: -205, y: -75, width: 30, height: 30, color: FORTRESS },
@@ -54,25 +74,39 @@ export const LANDSCAPE_FEATURES: LandscapeFeature[] = [
   // League mechanic areas close to the start point. Labels are placeholders.
   { kind: 'icon', key: 'league-1', label: 'Mechanic 1', icon: Sparkles, x: 110, y: -30, size: 22, color: LEAGUE },
   { kind: 'icon', key: 'league-2', label: 'Mechanic 2', icon: Flame, x: 70, y: 100, size: 22, color: LEAGUE },
-  { kind: 'icon', key: 'league-3', label: 'Mechanic 3', icon: Ghost, x: -70, y: 40, size: 22, color: LEAGUE },
+  { kind: 'icon', key: 'league-3', label: 'Mechanic 3', icon: Ghost, x: -70, y: 40, size: 22, color: LEAGUE }, */
 ];
 
 export type Bounds = { minX: number; minY: number; maxX: number; maxY: number };
 
 /** Features with coordinates converted to absolute map units. */
 export type ResolvedLandscapeFeature =
-  | Omit<Extract<LandscapeFeature, { kind: 'rect' }>, 'x' | 'y' | 'labelAt'> & { x: number; y: number; labelAt: Point }
-  | Omit<Extract<LandscapeFeature, { kind: 'polygon' }>, 'points' | 'labelAt'> & { points: Point[]; labelAt: Point }
-  | Omit<Extract<LandscapeFeature, { kind: 'icon' }>, 'x' | 'y' | 'labelAt'> & { x: number; y: number; labelAt: Point };
+  | (Omit<
+      Extract<LandscapeFeature, { kind: "rect" }>,
+      "x" | "y" | "labelAt"
+    > & { x: number; y: number; labelAt: Point })
+  | (Omit<
+      Extract<LandscapeFeature, { kind: "polygon" }>,
+      "points" | "labelAt"
+    > & { points: Point[]; labelAt: Point })
+  | (Omit<
+      Extract<LandscapeFeature, { kind: "icon" }>,
+      "x" | "y" | "labelAt"
+    > & { x: number; y: number; labelAt: Point });
 
 function centroid(points: Point[]): Point {
-  const sum = points.reduce((acc, p) => ({ x: acc.x + p.x, y: acc.y + p.y }), { x: 0, y: 0 });
+  const sum = points.reduce((acc, p) => ({ x: acc.x + p.x, y: acc.y + p.y }), {
+    x: 0,
+    y: 0,
+  });
   return { x: sum.x / points.length, y: sum.y / points.length };
 }
 
-export function resolveLandscape(features: LandscapeFeature[] = LANDSCAPE_FEATURES): ResolvedLandscapeFeature[] {
-  return features.map(f => {
-    if (f.kind === 'rect') {
+export function resolveLandscape(
+  features: LandscapeFeature[] = LANDSCAPE_FEATURES,
+): ResolvedLandscapeFeature[] {
+  return features.map((f) => {
+    if (f.kind === "rect") {
       const x = START_POINT.x + f.x;
       const y = START_POINT.y + f.y;
       const labelAt = f.labelAt
@@ -80,8 +114,11 @@ export function resolveLandscape(features: LandscapeFeature[] = LANDSCAPE_FEATUR
         : { x: x + f.width / 2, y: y + f.height / 2 };
       return { ...f, x, y, labelAt };
     }
-    if (f.kind === 'polygon') {
-      const points = f.points.map(p => ({ x: START_POINT.x + p.x, y: START_POINT.y + p.y }));
+    if (f.kind === "polygon") {
+      const points = f.points.map((p) => ({
+        x: START_POINT.x + p.x,
+        y: START_POINT.y + p.y,
+      }));
       const labelAt = f.labelAt
         ? { x: START_POINT.x + f.labelAt.x, y: START_POINT.y + f.labelAt.y }
         : centroid(points);
@@ -97,15 +134,17 @@ export function resolveLandscape(features: LandscapeFeature[] = LANDSCAPE_FEATUR
 }
 
 /** Map-unit bounds covering every resolved feature. */
-export function landscapeBounds(features: ResolvedLandscapeFeature[]): Bounds | null {
+export function landscapeBounds(
+  features: ResolvedLandscapeFeature[],
+): Bounds | null {
   if (features.length === 0) return null;
   const xs: number[] = [];
   const ys: number[] = [];
   for (const f of features) {
-    if (f.kind === 'rect') {
+    if (f.kind === "rect") {
       xs.push(f.x, f.x + f.width);
       ys.push(f.y, f.y + f.height);
-    } else if (f.kind === 'polygon') {
+    } else if (f.kind === "polygon") {
       for (const p of f.points) {
         xs.push(p.x);
         ys.push(p.y);

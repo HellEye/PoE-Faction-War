@@ -26,6 +26,11 @@ export type LineStyle = {
 
 // Adjacent castles are connected. A pair is "same faction" only when both castles
 // have a known owner and it is the same faction. Everything else uses the different style.
+// Used for links that the user's link visibility setting fades out.
+// Just above the unclaimed influence fill, so faded links stay faintly visible.
+export const FADED_LINK_COLOR = UNCLAIMED_COLOR;
+export const FADED_LINK_ALPHA = 0.3;
+
 export const CONNECTION_STYLES: {
   sameFaction: LineStyle;
   differentFaction: LineStyle;

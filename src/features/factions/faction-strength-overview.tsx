@@ -1,5 +1,5 @@
 import { FactionMark } from '../../components/faction-mark';
-import { mostExposed, type FactionStrengthOverview, type FactionStrengthRow } from './faction-strength';
+import type { FactionStrengthOverview, FactionStrengthRow } from './faction-strength';
 import { StrengthBar, UNKNOWN_PATTERN, castleEq, missingPattern, pct } from './strength-bar';
 
 export function FactionStrengthOverviewView({
@@ -10,23 +10,10 @@ export function FactionStrengthOverviewView({
   frontlineOnly: boolean;
 }) {
   const { unknown, total, rows } = overview;
-  const exposed = frontlineOnly ? mostExposed(rows) : [];
-  const exposedRow = rows.find(row => row.name === exposed[0]);
 
   return (
     <div className="flex flex-col gap-6">
-      {frontlineOnly && (
-        <p className="rounded-lg border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm">
-          {exposed.length > 0 ? (
-            <>
-              <span className="font-semibold">Most exposed frontline:</span> {exposed.join(', ')} with{' '}
-              {exposedRow?.castles} frontline {exposedRow?.castles === 1 ? 'castle' : 'castles'}.
-            </>
-          ) : (
-            'No frontline castles yet.'
-          )}
-        </p>
-      )}
+      {frontlineOnly && rows.length === 0 && <p className="text-sm text-muted-foreground">No frontline castles yet.</p>}
 
       <section aria-label="Faction share of the map">
         <StrengthBar overview={overview} className="h-14 rounded-lg border bg-card" />
@@ -44,7 +31,7 @@ export function FactionStrengthOverviewView({
 
       <ul className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
         {rows.map(row => (
-          <FactionCard key={row.name} row={row} exposed={exposed.includes(row.name)} />
+          <FactionCard key={row.name} row={row} />
         ))}
       </ul>
       {unknown > 0 && total > 0 && (
@@ -54,18 +41,13 @@ export function FactionStrengthOverviewView({
   );
 }
 
-function FactionCard({ row, exposed }: { row: FactionStrengthRow; exposed: boolean }) {
+function FactionCard({ row }: { row: FactionStrengthRow }) {
   return (
     <li className="rounded-lg border bg-card p-4">
       <div className="flex items-start justify-between gap-3">
         <div className="flex min-w-0 items-center gap-2">
           <FactionMark name={row.name} color={row.color} />
           <span className="truncate font-medium">{row.name}</span>
-          {exposed && (
-            <span className="shrink-0 rounded-full bg-amber-500/15 px-2 py-0.5 text-xs font-medium text-amber-600 dark:text-amber-400">
-              Most exposed
-            </span>
-          )}
         </div>
         <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
           {row.castles} {row.castles === 1 ? 'castle' : 'castles'}

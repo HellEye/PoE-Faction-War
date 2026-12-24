@@ -82,13 +82,6 @@ export function computeFactionStrength(
   };
 }
 
-// The faction(s) holding the most frontline castles. Ties all count. Empty when nobody is exposed.
-export function mostExposed(rows: readonly FactionStrengthRow[]): string[] {
-  const top = rows[0]?.castles ?? 0;
-  if (top === 0) return [];
-  return rows.filter(row => row.castles === top).map(row => row.name);
-}
-
 // The frontline view re-bases the whole report on frontline castles only.
 export function castlesForStrengthView<T extends { frontline: boolean }>(
   castles: readonly T[],

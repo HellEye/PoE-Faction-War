@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Bounds } from './geometry';
 import type { ResolvedLandscapeFeature } from './landscape';
-import type { MapConnection, MapLayer, MapMarker } from './map-types';
+import type { DisplaySettings, MapConnection, MapLayer, MapMarker } from './map-types';
 import { MapScene } from './render/map-scene';
 import { MapControls } from './map-controls';
 
@@ -12,6 +12,7 @@ type CastleMapProps = {
   connections: MapConnection[];
   markers: MapMarker[];
   selectedId: number | null;
+  displaySettings: DisplaySettings;
   // Castle to center on. The camera moves once per distinct id, so later data updates don't re-center the map.
   focusId: number | null;
   onSelect: (id: number | null) => void;
@@ -24,6 +25,7 @@ export function CastleMap({
   connections,
   markers,
   selectedId,
+  displaySettings,
   focusId,
   onSelect,
 }: CastleMapProps) {
@@ -82,6 +84,10 @@ export function CastleMap({
   useEffect(() => {
     scene?.setLayers(layers);
   }, [scene, layers]);
+
+  useEffect(() => {
+    scene?.setDisplaySettings(displaySettings);
+  }, [scene, displaySettings]);
 
   useEffect(() => {
     scene?.setConnections(connections);

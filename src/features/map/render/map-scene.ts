@@ -2,6 +2,7 @@ import { Application, Container, Point } from 'pixi.js';
 import { Viewport } from 'pixi-viewport';
 import type { Bounds } from '../geometry';
 import type { ResolvedLandscapeFeature } from '../landscape';
+import type { DisplaySettings } from '../map-types';
 import type { MapConnection, MapLayer, MapMarker } from '../map-types';
 import { BordersLayer } from './borders-layer';
 import { ConnectionsLayer } from './connections-layer';
@@ -161,6 +162,11 @@ export class MapScene {
 
   setSelected(id: number | null) {
     this.markers.setSelected(id);
+  }
+
+  setDisplaySettings(settings: DisplaySettings) {
+    this.markers.setRingMode(settings.strengthRings);
+    this.connections.setLinkMode(settings.links);
   }
 
   zoomIn() {

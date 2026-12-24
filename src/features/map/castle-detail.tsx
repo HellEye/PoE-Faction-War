@@ -1,9 +1,23 @@
-import { useMemo } from 'react';
+import { useMemo, type ReactNode } from 'react';
+import {
+  ArrowDown,
+  ArrowRight,
+  ArrowUp,
+  ChevronRight,
+  Droplet,
+  Flag,
+  History,
+  Shield,
+  Swords,
+  Timer,
+  TriangleAlert,
+  Users,
+} from 'lucide-react';
 import { FactionMark } from '../../components/faction-mark';
 import type { CastleState, Faction } from '../../module_bindings/types';
 import { pct } from '../factions/strength-bar';
 import { CastleLink } from './castle-link';
-import { formatFlags, formatTimeAgo, formatTimestamp } from './castle-status';
+import { formatTimeAgo, formatTimestamp, isBloodMoon, isUnderAttack } from './castle-status';
 import { STRENGTH_TREND } from './map-config';
 import { useNow } from './use-now';
 import { colorForFaction, type LeagueCastle } from './use-league-data';
@@ -13,6 +27,7 @@ import {
   formatDuration,
   type StrengthPoint,
   type Trend,
+  type TrendDirection,
   type TrendOptions,
 } from './strength-trend';
 
@@ -57,27 +72,29 @@ export function CastleDetail({ castle, state, castleByIndex, stateByIndex, facti
     [samples, state, nowMicros]
   );
 
+  // Enemies first, since they are what threatens the castle.
   const neighbours = useMemo(() => {
-    const allied: LeagueCastle[] = [];
-    const enemies: { castle: LeagueCastle; state: CastleState }[] = [];
-    let unowned = 0;
-    for (const index of castle.adjacentIndices) {
-      const neighbour = castleByIndex.get(index);
-      if (!neighbour) continue;
-      const neighbourState = stateByIndex.get(index);
-      if (!neighbourState?.faction) {
-        unowned += 1;
-      } else if (owner && neighbourState.faction === owner) {
-        allied.push(neighbour);
-      } else {
-        enemies.push({ castle: neighbour, state: neighbourState });
-      }
-    }
-    return { allied, enemies, unowned };
+    const rank = { enemy: 0, unowned: 1, allied: 2 };
+    return castle.adjacentIndices
+      .flatMap(index => {
+        const neighbour = castleByIndex.get(index);
+        if (!neighbour) return [];
+        const neighbourState = stateByIndex.get(index);
+        const relation: keyof typeof rank = !neighbourState?.faction
+          ? 'unowned'
+          : neighbourState.faction === owner
+            ? 'allied'
+            : 'enemy';
+        return [{ castle: neighbour, state: neighbourState, relation }];
+      })
+      .sort((a, b) => rank[a.relation] - rank[b.relation]);
   }, [castle, castleByIndex, stateByIndex, owner]);
 
+  const enemyCount = neighbours.filter(n => n.relation === 'enemy').length;
+  const alliedCount = neighbours.filter(n => n.relation === 'allied').length;
+
   return (
-    <div className="flex flex-col gap-4 text-sm">
+    <div className="flex flex-col gap-3 text-sm">
       <header className="flex flex-col gap-1">
         <h2 className="text-base font-semibold">{castle.name}</h2>
         <div className="flex items-center gap-2">
@@ -85,72 +102,131 @@ export function CastleDetail({ castle, state, castleByIndex, stateByIndex, facti
             <>
               <FactionMark name={state.faction} color={ownerColor} />
               <span>{state.faction}</span>
-              {state.account && <span className="text-muted-foreground">· {state.account}</span>}
+              {state.account && <span className="truncate text-muted-foreground">· {state.account}</span>}
             </>
           ) : (
             <span className="text-muted-foreground">Unowned</span>
           )}
         </div>
+        {state && state.flags.length > 0 && <FlagChips flags={state.flags} />}
       </header>
 
       {state && trend && (
         <section className="flex flex-col gap-2" aria-label="Strength">
-          <div className="flex items-baseline justify-between">
-            <span className="text-muted-foreground">Strength</span>
-            <span className="font-mono text-base">{pct(state.relativeStrength)}</span>
+          <div className="flex items-center justify-between gap-2">
+            <span className="font-mono text-2xl leading-none">{pct(state.relativeStrength)}</span>
+            <TrendRate trend={trend} />
           </div>
           <StrengthGauge strength={state.relativeStrength} color={ownerColor} target={trend.targetPercent} />
-          <TrendSummary trend={trend} />
+          <TrendDetails trend={trend} />
         </section>
       )}
 
       {state && (
-        <section className="flex flex-col gap-1" aria-label="Capture">
-          <span className="text-muted-foreground">Captured</span>
-          <time title={formatTimestamp(state.capturedAt)}>{formatTimeAgo(state.capturedAt, now)}</time>
-        </section>
+        <dl className="grid grid-cols-2 gap-2">
+          <Stat icon={<Flag className="size-4" />} label="Captured" title={formatTimestamp(state.capturedAt)}>
+            {formatTimeAgo(state.capturedAt, now)}
+          </Stat>
+          <Stat icon={<Users className="size-4" />} label="Commanders">
+            {state.commanders}
+          </Stat>
+        </dl>
       )}
 
-      <section className="flex flex-col gap-2" aria-label="Connections">
-        <span className="text-muted-foreground">Connections</span>
-        {castle.adjacentIndices.length === 0 ? (
-          <span>No connected castles.</span>
-        ) : (
-          <>
-            {owner && (
-              <span>
-                {neighbours.allied.length} allied {neighbours.allied.length === 1 ? 'castle' : 'castles'}
+      {neighbours.length > 0 && (
+        <details className="group border-t pt-2">
+          <summary className="flex cursor-pointer list-none items-center justify-between rounded py-1 text-xs text-muted-foreground hover:text-foreground [&::-webkit-details-marker]:hidden">
+            <span className="flex items-center gap-1">
+              <ChevronRight aria-hidden className="size-3.5 transition-transform group-open:rotate-90" />
+              Connections
+            </span>
+            {owner ? (
+              <span className="flex gap-3 tabular-nums">
+                <Count icon={<Swords className="size-3.5" />} value={enemyCount} label="Enemy castles" />
+                <Count icon={<Shield className="size-3.5" />} value={alliedCount} label="Allied castles" />
               </span>
+            ) : (
+              <span className="tabular-nums">{neighbours.length}</span>
             )}
-            {neighbours.enemies.length > 0 && (
-              <ul className="flex flex-col gap-1">
-                {neighbours.enemies.map(({ castle: enemy, state: enemyState }) => (
-                  <li key={enemy.index}>
-                    <CastleLink castleId={enemy.index} className="flex items-center gap-2 rounded px-1 py-0.5 hover:bg-muted">
-                      <FactionMark name={enemyState.faction} color={colorForFaction(enemyState.faction, factionByName)} />
-                      <span className="flex-1 truncate">{enemy.name}</span>
-                      <span className="font-mono text-xs text-muted-foreground">{pct(enemyState.relativeStrength)}</span>
-                    </CastleLink>
-                  </li>
-                ))}
-              </ul>
-            )}
-            {neighbours.unowned > 0 && (
-              <span className="text-muted-foreground">
-                {neighbours.unowned} unowned {neighbours.unowned === 1 ? 'castle' : 'castles'}
-              </span>
-            )}
-          </>
-        )}
-      </section>
-
-      <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-2">
-        <dt className="text-muted-foreground">Commanders</dt>
-        <dd>{state?.commanders ?? '—'}</dd>
-        <dt className="text-muted-foreground">Flags</dt>
-        <dd>{formatFlags(state?.flags ?? [])}</dd>
-      </dl>
+          </summary>
+          <ul className="mt-1 flex flex-col">
+            {neighbours.map(({ castle: neighbour, state: neighbourState, relation }) => {
+              const color = colorForFaction(neighbourState?.faction, factionByName);
+              return (
+                <li key={neighbour.index}>
+                  <CastleLink castleId={neighbour.index} className="flex items-center gap-2 rounded px-1 py-1 hover:bg-muted">
+                    <FactionMark name={neighbourState?.faction ?? 'Unowned'} color={color} />
+                    <span className="sr-only">
+                      {neighbourState?.faction ?? 'Unowned'}, {relation}
+                    </span>
+                    <span className="flex-1 truncate">{neighbour.name}</span>
+                    {relation === 'enemy' && owner && <Swords aria-hidden className="size-3.5 text-muted-foreground" />}
+                    {neighbourState && (
+                      <>
+                        <span aria-hidden className="h-1.5 w-16 overflow-hidden rounded-full bg-muted">
+                          <span
+                            className="block h-full"
+                            style={{ width: pct(neighbourState.relativeStrength), backgroundColor: color }}
+                          />
+                        </span>
+                        <span className="w-12 text-right font-mono text-xs text-muted-foreground">
+                          {pct(neighbourState.relativeStrength)}
+                        </span>
+                      </>
+                    )}
+                  </CastleLink>
+                </li>
+              );
+            })}
+          </ul>
+        </details>
+      )}
     </div>
+  );
+}
+
+function FlagChips({ flags }: { flags: readonly string[] }) {
+  return (
+    <ul className="flex flex-wrap gap-1" aria-label="Flags">
+      {flags.map(flag => {
+        const attack = isUnderAttack([flag]);
+        const blood = !attack && isBloodMoon([flag]);
+        const tone = attack
+          ? 'bg-amber-500/15 text-amber-600 dark:text-amber-400'
+          : blood
+            ? 'bg-red-500/15 text-red-600 dark:text-red-400'
+            : 'bg-muted text-muted-foreground';
+        return (
+          <li key={flag} className={`flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium ${tone}`}>
+            {attack && <TriangleAlert aria-hidden className="size-3.5" />}
+            {blood && <Droplet aria-hidden className="size-3.5" />}
+            {attack ? 'Under attack' : blood ? 'Blood moon' : flag}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+function Stat({ icon, label, title, children }: { icon: ReactNode; label: string; title?: string; children: ReactNode }) {
+  return (
+    <div className="flex items-center gap-2 rounded-md bg-muted/50 px-2 py-1.5" title={title ? `${label}: ${title}` : label}>
+      <dt className="text-muted-foreground">
+        <span aria-hidden>{icon}</span>
+        <span className="sr-only">{label}</span>
+      </dt>
+      <dd className="tabular-nums">{children}</dd>
+    </div>
+  );
+}
+
+function Count({ icon, value, label }: { icon: ReactNode; value: number; label: string }) {
+  return (
+    <span className="flex items-center gap-1" title={label}>
+      <span aria-hidden>{icon}</span>
+      <span className="sr-only">{label}:</span>
+      {value}
+    </span>
   );
 }
 
@@ -184,51 +260,52 @@ function StrengthGauge({ strength, color, target }: { strength: number; color: s
   );
 }
 
-function TrendSummary({ trend }: { trend: Trend }) {
-  const hasDelta = trend.deltaLookback !== null;
-  const deltaPoints = hasDelta ? trend.deltaLookback! * 100 : 0;
-  const deltaTone =
-    !hasDelta || Math.abs(deltaPoints) < 0.05
-      ? 'text-muted-foreground'
-      : deltaPoints < 0
-        ? 'text-red-400'
-        : 'text-emerald-400';
-  const directionLabel = {
-    falling: 'Falling',
-    rising: 'Rising',
-    steady: 'Steady',
-    unknown: 'Unknown',
-  }[trend.direction];
-  const rateLabel =
-    trend.ratePerHour !== null && trend.direction !== 'unknown'
-      ? `${trend.ratePerHour > 0 ? '+' : ''}${(trend.ratePerHour * 100).toFixed(1)} pts/h`
-      : null;
+const TREND_DISPLAY: Record<Exclude<TrendDirection, 'unknown'>, { icon: typeof ArrowUp; label: string; tone: string }> = {
+  rising: { icon: ArrowUp, label: 'Rising', tone: 'text-emerald-600 dark:text-emerald-400' },
+  falling: { icon: ArrowDown, label: 'Falling', tone: 'text-red-600 dark:text-red-400' },
+  steady: { icon: ArrowRight, label: 'Steady', tone: 'text-muted-foreground' },
+};
+
+// Signed percentage points, or null when the change is too small to show.
+function formatChange(fraction: number | null): string | null {
+  if (fraction === null || Math.abs(fraction * 100) < 0.05) return null;
+  return `${fraction > 0 ? '+' : ''}${(fraction * 100).toFixed(1)}%`;
+}
+
+function TrendRate({ trend }: { trend: Trend }) {
+  if (trend.direction === 'unknown') return null;
+  const { icon: Icon, label, tone } = TREND_DISPLAY[trend.direction];
+  const rate = trend.direction === 'steady' ? null : formatChange(trend.ratePerHour);
+  return (
+    <span className={`flex items-center gap-1 ${tone}`} title={label}>
+      <Icon aria-hidden className="size-6" />
+      <span className="sr-only">{label}</span>
+      {rate && <span className="font-mono">{rate}/h</span>}
+    </span>
+  );
+}
+
+function TrendDetails({ trend }: { trend: Trend }) {
+  const delta = formatChange(trend.deltaLookback);
+  const hasEta = trend.targetPercent !== null && trend.etaMicros !== null;
+  if (!delta && !hasEta) return null;
+  const lookback = `Change in the last ${STRENGTH_TREND.lookbackMinutes} min`;
 
   return (
-    <>
-      <div className="grid grid-cols-2 gap-2">
-        <div className="flex flex-col rounded border border-border p-2">
-          <span className="text-xs text-muted-foreground">Last {STRENGTH_TREND.lookbackMinutes} min</span>
-          <span className={`font-mono ${deltaTone}`}>
-            {hasDelta ? `${deltaPoints > 0 ? '+' : ''}${deltaPoints.toFixed(1)} pts` : '—'}
-          </span>
-        </div>
-        <div className="flex flex-col rounded border border-border p-2">
-          <span className="text-xs text-muted-foreground">Trend</span>
-          <span>{directionLabel}</span>
-          {rateLabel && <span className="font-mono text-xs text-muted-foreground">{rateLabel}</span>}
-        </div>
-      </div>
-      <p className="text-muted-foreground">
-        {trend.direction === 'unknown' && 'Not enough history yet.'}
-        {trend.direction === 'steady' && 'Holding steady.'}
-        {trend.targetPercent !== null && trend.etaMicros !== null && (
-          <>
-            Reaches <span className="text-foreground">{trend.targetPercent}%</span> in about{' '}
-            <span className="text-foreground">{formatDuration(trend.etaMicros)}</span>.
-          </>
-        )}
-      </p>
-    </>
+    <div className="flex justify-between gap-2 font-mono text-xs text-muted-foreground">
+      {delta && (
+        <span className="flex items-center gap-1" title={lookback}>
+          <History aria-hidden className="size-3.5" />
+          <span className="sr-only">{lookback}:</span>
+          {delta}
+        </span>
+      )}
+      {hasEta && (
+        <span className="ml-auto flex items-center gap-1" title="Estimated time to the marker">
+          <Timer aria-hidden className="size-3.5" />
+          {trend.targetPercent}% in {formatDuration(trend.etaMicros!)}
+        </span>
+      )}
+    </div>
   );
 }

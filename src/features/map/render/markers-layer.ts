@@ -1,14 +1,15 @@
 import { Container, Graphics, Sprite, Text, type Texture } from 'pixi.js';
 import { Droplet, TriangleAlert } from 'lucide-react';
+import type { VisibilityMode } from '../../settings/settings-store';
 import type { MapMarker } from '../map-types';
 import { cssColorToNumber, type ThemeColors } from './theme';
 import { loadImageTexture, lucideTexture } from './textures';
 
 const MARKER_RADIUS = 6;
-const HALO_RADIUS = MARKER_RADIUS + 3;
-// Strength arc around the pin, in marker-local units. It sits just outside the dot.
-const STRENGTH_RING_RADIUS = MARKER_RADIUS + 2.5;
-const STRENGTH_RING_WIDTH = 2;
+const HALO_RADIUS = MARKER_RADIUS + 4;
+// Strength arc around the pin, in marker-local units. The gap to the dot keeps it readable when zoomed out.
+const STRENGTH_RING_RADIUS = MARKER_RADIUS + 6;
+const STRENGTH_RING_WIDTH = 2.5;
 const FLAG_SIZE = 7;
 const PIXEL_STROKE = 2;
 // On-screen marker radius at fit zoom, and how much it grows as you zoom in.
@@ -52,6 +53,8 @@ export class MarkersLayer {
   private selectedId: number | null = null;
   private markerData: MapMarker[] = [];
   private nodes: { node: Container; label: Text }[] = [];
+  private rings: { ring: Graphics; frontline: boolean }[] = [];
+  private ringMode: VisibilityMode = 'frontline';
   private viewportScale = 1;
   private fitScale = 1;
   private generation = 0;
@@ -71,6 +74,15 @@ export class MarkersLayer {
   setTheme(theme: ThemeColors) {
     this.theme = theme;
     this.rebuild();
+  }
+
+  setRingMode(mode: VisibilityMode) {
+    this.ringMode = mode;
+    for (const entry of this.rings) entry.ring.visible = this.ringVisible(entry.frontline);
+  }
+
+  private ringVisible(frontline: boolean) {
+    return this.ringMode === 'always' || (this.ringMode === 'frontline' && frontline);
   }
 
   setSelected(id: number | null) {
@@ -142,6 +154,7 @@ export class MarkersLayer {
     this.markers.removeChildren().forEach(child => child.destroy({ children: true }));
     this.labels.removeChildren().forEach(child => child.destroy({ children: true }));
     this.nodes = [];
+    this.rings = [];
     const theme = this.theme;
     if (!theme) return;
 
@@ -161,7 +174,10 @@ export class MarkersLayer {
       const fallback = cssColorToNumber(marker.color, FALLBACK_COLOR);
       const halo = new Graphics().circle(0, 0, HALO_RADIUS).fill({ color: fallback, alpha: 0.25 });
       node.addChild(halo);
-      node.addChild(strengthRing(marker.strength, fallback));
+      const ring = strengthRing(marker.strength, fallback);
+      ring.visible = this.ringVisible(marker.frontline);
+      this.rings.push({ ring, frontline: marker.frontline });
+      node.addChild(ring);
       const dot = new Graphics()
         .circle(0, 0, MARKER_RADIUS)
         .fill({ color: fallback })

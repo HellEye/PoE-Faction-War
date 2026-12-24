@@ -1,4 +1,5 @@
 import type { MultiPolygon } from 'polygon-clipping';
+import type { VisibilityMode } from '../settings/settings-store';
 
 export type MapLayer = {
   key: string;
@@ -14,6 +15,13 @@ export type MapConnection = {
   sameFaction: boolean;
   // The owning faction's color, used by styles that ask for it.
   color: string;
+  // True when both castles are on the frontline.
+  frontline: boolean;
+};
+
+export type DisplaySettings = {
+  strengthRings: VisibilityMode;
+  links: VisibilityMode;
 };
 
 export type MapMarker = {
@@ -28,4 +36,5 @@ export type MapMarker = {
   bloodMoon: boolean;
   // Castle strength as a fraction clamped to [0, 1], or null when unknown.
   strength: number | null;
+  frontline: boolean;
 };

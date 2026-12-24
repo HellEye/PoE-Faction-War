@@ -1,5 +1,6 @@
 import { Container, Graphics } from 'pixi.js';
-import { CONNECTION_STYLES, type LineStyle } from '../map-config';
+import type { VisibilityMode } from '../../settings/settings-store';
+import { CONNECTION_STYLES, FADED_LINK_ALPHA, FADED_LINK_COLOR, type LineStyle } from '../map-config';
 import type { MapConnection } from '../map-types';
 import { dashPolyline } from './strokes';
 import { cssColorToNumber } from './theme';
@@ -12,6 +13,7 @@ export class ConnectionsLayer {
   private readonly lines = new Graphics();
   private connections: MapConnection[] = [];
   private scale = 1;
+  private linkMode: VisibilityMode = 'always';
 
   constructor() {
     this.container.eventMode = 'none';
@@ -20,6 +22,13 @@ export class ConnectionsLayer {
 
   setConnections(connections: MapConnection[]) {
     this.connections = connections;
+    this.draw();
+  }
+
+  /** 'frontline' fades all but the rival links between frontline castles; 'hidden' fades every link. */
+  setLinkMode(mode: VisibilityMode) {
+    if (mode === this.linkMode) return;
+    this.linkMode = mode;
     this.draw();
   }
 
@@ -36,16 +45,21 @@ export class ConnectionsLayer {
       const style = connection.sameFaction
         ? CONNECTION_STYLES.sameFaction
         : CONNECTION_STYLES.differentFaction;
-      this.drawConnection(connection, style);
+      // Frontline links are the rival (dashed) links between two frontline castles.
+      const frontlineRival = connection.frontline && !connection.sameFaction;
+      const faded = this.linkMode === 'hidden' || (this.linkMode === 'frontline' && !frontlineRival);
+      this.drawConnection(connection, style, faded);
     }
   }
 
-  private drawConnection(connection: MapConnection, style: LineStyle) {
-    const color =
-      style.color === 'owner'
+  private drawConnection(connection: MapConnection, style: LineStyle, faded: boolean) {
+    const color = faded
+      ? cssColorToNumber(FADED_LINK_COLOR, FALLBACK_COLOR)
+      : style.color === 'owner'
         ? cssColorToNumber(connection.color, FALLBACK_COLOR)
         : cssColorToNumber(style.color, FALLBACK_COLOR);
-    const strokeStyle = { width: style.width / this.scale, color, alpha: style.alpha };
+    const alpha = faded ? FADED_LINK_ALPHA : style.alpha;
+    const strokeStyle = { width: style.width / this.scale, color, alpha };
     const points: [number, number][] = [
       [connection.from.x, connection.from.y],
       [connection.to.x, connection.to.y],
