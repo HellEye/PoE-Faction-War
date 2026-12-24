@@ -1,4 +1,4 @@
-import { Droplet, TriangleAlert } from 'lucide-react';
+import { Droplet } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { UNCLAIMED_COLOR } from './map-config';
 
@@ -6,7 +6,9 @@ export function MapKey() {
   return (
     <ul className="grid grid-cols-2 gap-x-3 gap-y-2 text-xs text-muted-foreground">
       <Entry label="Under attack">
-        <TriangleAlert className="size-4 text-amber-500" />
+        <svg viewBox="0 0 16 16" className="size-4 fill-none stroke-amber-500" strokeWidth="1.5">
+          <circle cx="8" cy="8" r="7" />
+        </svg>
       </Entry>
       <Entry label="Blood moon">
         <Droplet className="size-4 text-red-500" />

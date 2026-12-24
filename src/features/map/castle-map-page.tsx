@@ -1,5 +1,5 @@
 import { useEffect, useMemo } from 'react';
-import { BookOpen, Castle, Settings, Swords } from 'lucide-react';
+import { BookOpen, Castle, Settings, Swords, Target } from 'lucide-react';
 import type { MultiPolygon } from 'polygon-clipping';
 import { SiteHeader } from '../../components/site-header';
 import { getFactionIcon } from '../../lib/factions';
@@ -26,6 +26,7 @@ import { MapKey } from './map-key';
 import { usePanelStore } from './panel-store';
 import { useSettingsStore } from '../settings/settings-store';
 import { SettingsPanel } from '../settings/settings-panel';
+import { FrontlineTargetsPanel } from './frontline-targets-panel';
 
 const MAP_PADDING = 100;
 // The API gives small block coordinates; scale them to the landscape's map units.
@@ -175,7 +176,11 @@ export function CastleMapPage({ focusCastleId }: { focusCastleId: number | null 
 
   const strengthRings = useSettingsStore(s => s.strengthRings);
   const links = useSettingsStore(s => s.links);
-  const displaySettings = useMemo(() => ({ strengthRings, links }), [strengthRings, links]);
+  const underAttackRings = useSettingsStore(s => s.underAttackRings);
+  const displaySettings = useMemo(
+    () => ({ strengthRings, links, underAttackRings }),
+    [strengthRings, links, underAttackRings]
+  );
 
   const selectedCastle = selectedIndex !== null ? castleByIndex.get(selectedIndex) : undefined;
   const selectedState = selectedIndex !== null ? stateByIndex.get(selectedIndex) : undefined;
@@ -214,6 +219,12 @@ export function CastleMapPage({ focusCastleId }: { focusCastleId: number | null 
       label: 'Faction strength',
       icon: Swords,
       content: <FactionStrengthCompact overview={strengthOverview} />,
+    },
+    {
+      id: 'targets',
+      label: 'Frontline targets',
+      icon: Target,
+      content: <FrontlineTargetsPanel castles={castles} stateByIndex={stateByIndex} factionByName={factionByName} />,
     },
     {
       id: 'key',

@@ -61,6 +61,7 @@ export class MapScene {
       this.markers.container
     );
     viewport.addChild(this.world);
+    app.ticker.add(() => this.markers.animate(performance.now()));
     viewport.on('zoomed', () => this.syncScale());
     viewport.on('drag-start', () => {
       this.dragging = true;
@@ -167,6 +168,7 @@ export class MapScene {
   setDisplaySettings(settings: DisplaySettings) {
     this.markers.setRingMode(settings.strengthRings);
     this.connections.setLinkMode(settings.links);
+    this.markers.setUnderAttackVisible(settings.underAttackRings === 'always');
   }
 
   zoomIn() {

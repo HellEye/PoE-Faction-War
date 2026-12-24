@@ -1,15 +1,17 @@
 import { Link } from '@tanstack/react-router';
 import { useSpacetimeDB } from 'spacetimedb/react';
 import { ThemeToggle } from './theme-toggle';
+import { LastUpdated } from './last-updated';
 import { LEAGUE } from '../lib/league';
 
-type Page = 'map' | 'castles' | 'factions' | 'activity';
+type Page = 'map' | 'castles' | 'factions' | 'activity' | 'settings';
 
-const LINKS: { page: Page; to: '/' | '/castles' | '/factions' | '/activity'; label: string }[] = [
+const LINKS: { page: Page; to: '/' | '/castles' | '/factions' | '/activity' | '/settings'; label: string }[] = [
   { page: 'map', to: '/', label: 'Map' },
   { page: 'castles', to: '/castles', label: 'Castles' },
   { page: 'factions', to: '/factions', label: 'Factions' },
   { page: 'activity', to: '/activity', label: 'Activity' },
+  { page: 'settings', to: '/settings', label: 'Settings' },
 ];
 
 export function SiteHeader({ current, className = 'mb-6' }: { current: Page; className?: string }) {
@@ -35,6 +37,7 @@ export function SiteHeader({ current, className = 'mb-6' }: { current: Page; cla
         <span className={isActive ? 'text-sm text-green-600' : 'text-sm text-red-600'}>
           {isActive ? 'Live' : 'Offline'}
         </span>
+        <LastUpdated />
         <ThemeToggle />
       </div>
     </header>

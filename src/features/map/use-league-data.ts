@@ -56,7 +56,7 @@ export function useLeagueData() {
   };
 }
 
-export function colorForFaction(name: string | undefined, factionByName: Map<string, { color: string }>): string {
+export function colorForFaction(name: string | undefined, factionByName: ReadonlyMap<string, { color: string }>): string {
   if (name === undefined) return UNKNOWN_COLOR;
   return factionByName.get(name)?.color ?? UNKNOWN_COLOR;
 }

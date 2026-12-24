@@ -22,6 +22,7 @@ export type MapConnection = {
 export type DisplaySettings = {
   strengthRings: VisibilityMode;
   links: VisibilityMode;
+  underAttackRings: 'hidden' | 'always';
 };
 
 export type MapMarker = {

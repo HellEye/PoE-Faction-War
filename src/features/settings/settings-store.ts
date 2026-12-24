@@ -7,11 +7,13 @@ export type VisibilityMode = 'hidden' | 'frontline' | 'always';
 export type UserSettings = {
   strengthRings: VisibilityMode;
   links: VisibilityMode;
+  underAttackRings: 'hidden' | 'always';
 };
 
 export const DEFAULT_SETTINGS: UserSettings = {
   strengthRings: 'frontline',
   links: 'always',
+  underAttackRings: 'always',
 };
 
 // Labels differ per setting: links are faded rather than hidden when set to 'hidden'.
@@ -25,6 +27,10 @@ export const SETTING_OPTIONS: Record<keyof UserSettings, { value: VisibilityMode
     { value: 'hidden', label: 'Fade all' },
     { value: 'frontline', label: 'Frontline only' },
     { value: 'always', label: 'Always' },
+  ],
+  underAttackRings: [
+    { value: 'hidden', label: 'Hide' },
+    { value: 'always', label: 'Show' },
   ],
 };
 

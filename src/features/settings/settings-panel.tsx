@@ -3,6 +3,7 @@ import { SETTING_OPTIONS, type UserSettings, useSettingsStore } from './settings
 const SETTING_ROWS: { key: keyof UserSettings; title: string }[] = [
   { key: 'strengthRings', title: 'Strength rings' },
   { key: 'links', title: 'Links' },
+  { key: 'underAttackRings', title: 'Under attack rings' },
 ];
 
 export function SettingsPanel() {

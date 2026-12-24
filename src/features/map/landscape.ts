@@ -1,8 +1,8 @@
 import {
-  Crosshair,
+  /* Crosshair,
   Flame,
   Ghost,
-  Sparkles,
+  Sparkles, */
   type LucideIcon,
 } from "lucide-react";
 
@@ -38,10 +38,10 @@ export type LandscapeFeature =
       color: string;
     });
 
-const FORTRESS = "#94a3b8";
+/* const FORTRESS = "#94a3b8";
 const SEA = "#38bdf8";
 const LEAGUE = "#a78bfa";
-const START = "#e2e8f0";
+const START = "#e2e8f0"; */
 
 export const LANDSCAPE_FEATURES: LandscapeFeature[] = [
   // Fortress, top-left: a central keep with four corner towers.

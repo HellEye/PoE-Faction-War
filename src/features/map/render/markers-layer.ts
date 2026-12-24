@@ -1,5 +1,5 @@
-import { Container, Graphics, Sprite, Text, type Texture } from 'pixi.js';
-import { Droplet, TriangleAlert } from 'lucide-react';
+import { Container, Graphics, Sprite, Text } from 'pixi.js';
+import { Droplet } from 'lucide-react';
 import type { VisibilityMode } from '../../settings/settings-store';
 import type { MapMarker } from '../map-types';
 import { cssColorToNumber, type ThemeColors } from './theme';
@@ -10,6 +10,12 @@ const HALO_RADIUS = MARKER_RADIUS + 4;
 // Strength arc around the pin, in marker-local units. The gap to the dot keeps it readable when zoomed out.
 const STRENGTH_RING_RADIUS = MARKER_RADIUS + 6;
 const STRENGTH_RING_WIDTH = 2.5;
+// Thin amber ring outside the strength arc. Its radius pulses between the base and base + amplitude.
+const ATTACK_RING_RADIUS = STRENGTH_RING_RADIUS + 3.5;
+const ATTACK_RING_WIDTH = 1.5;
+const ATTACK_PULSE_AMPLITUDE = 1.5;
+const ATTACK_PULSE_PERIOD_MS = 1200;
+const ATTACK_COLOR = 0xf59e0b;
 const FLAG_SIZE = 7;
 const PIXEL_STROKE = 2;
 // On-screen marker radius at fit zoom, and how much it grows as you zoom in.
@@ -42,6 +48,14 @@ function strengthRing(strength: number | null, color: number): Graphics {
   return ring;
 }
 
+/** Outer edge of the under-attack ring at its widest point of the pulse, in marker-local units. */
+const ATTACK_RING_MAX_OUTER = ATTACK_RING_RADIUS + ATTACK_PULSE_AMPLITUDE + ATTACK_RING_WIDTH / 2;
+
+/** Thin ring marking an under-attack castle. The pulse is applied by scaling it in `MarkersLayer.animate`. */
+function attackRing(): Graphics {
+  return new Graphics().circle(0, 0, ATTACK_RING_RADIUS).stroke({ width: ATTACK_RING_WIDTH, color: ATTACK_COLOR });
+}
+
 /** Castle markers: icon or dot, status flags, name labels and the selection ring. */
 export class MarkersLayer {
   readonly container = new Container();
@@ -52,8 +66,10 @@ export class MarkersLayer {
   private theme: ThemeColors | null = null;
   private selectedId: number | null = null;
   private markerData: MapMarker[] = [];
-  private nodes: { node: Container; label: Text }[] = [];
+  private nodes: { node: Container; label: Text; underAttack: boolean }[] = [];
   private rings: { ring: Graphics; frontline: boolean }[] = [];
+  private attackRings: Graphics[] = [];
+  private attackVisible = true;
   private ringMode: VisibilityMode = 'frontline';
   private viewportScale = 1;
   private fitScale = 1;
@@ -83,6 +99,21 @@ export class MarkersLayer {
 
   private ringVisible(frontline: boolean) {
     return this.ringMode === 'always' || (this.ringMode === 'frontline' && frontline);
+  }
+
+  setUnderAttackVisible(visible: boolean) {
+    this.attackVisible = visible;
+    for (const ring of this.attackRings) ring.visible = visible;
+    this.applyZoom();
+  }
+
+  /** Pulses the under-attack rings. `now` is a timestamp in milliseconds. */
+  animate(now: number) {
+    if (this.attackRings.length === 0 || !this.attackVisible) return;
+    const phase = (now % ATTACK_PULSE_PERIOD_MS) / ATTACK_PULSE_PERIOD_MS;
+    const radius = ATTACK_RING_RADIUS + ATTACK_PULSE_AMPLITUDE * (0.5 - 0.5 * Math.cos(phase * Math.PI * 2));
+    const scale = radius / ATTACK_RING_RADIUS;
+    for (const ring of this.attackRings) ring.scale.set(scale);
   }
 
   setSelected(id: number | null) {
@@ -116,7 +147,8 @@ export class MarkersLayer {
     this.selectionRing.clear();
     const selected = this.placed.find(p => p.id === this.selectedId);
     if (!selected) return;
-    const radius = (this.outerRingScreenRadius() + 3) / this.viewportScale;
+    const underAttack = this.markerData.some(m => m.id === selected.id && m.underAttack);
+    const radius = (this.outerRingScreenRadius(underAttack) + 3) / this.viewportScale;
     this.selectionRing
       .circle(selected.x, selected.y, radius)
       .stroke({ width: PIXEL_STROKE / this.viewportScale, color: 0xffffff });
@@ -130,17 +162,19 @@ export class MarkersLayer {
     return BASE_SCREEN_RADIUS * Math.pow(this.zoom(), RADIUS_ZOOM_EXPONENT);
   }
 
-  /** Screen radius of the outer edge of the strength arc. */
-  private outerRingScreenRadius() {
-    return (this.screenRadius() * (STRENGTH_RING_RADIUS + STRENGTH_RING_WIDTH / 2)) / MARKER_RADIUS;
+  /** Screen radius of the outer edge of the outermost visible ring around a marker. */
+  private outerRingScreenRadius(underAttack = false) {
+    const showAttack = underAttack && this.attackVisible;
+    const outer = showAttack ? ATTACK_RING_MAX_OUTER : STRENGTH_RING_RADIUS + STRENGTH_RING_WIDTH / 2;
+    return (this.screenRadius() * outer) / MARKER_RADIUS;
   }
 
   /** Scales each marker to its screen radius and keeps labels a constant size on screen. */
   private applyZoom() {
     const radius = this.screenRadius();
-    const labelOffset = this.outerRingScreenRadius() + LABEL_GAP_PX;
     const showLabels = this.zoom() >= LABEL_MIN_ZOOM;
-    for (const { node, label } of this.nodes) {
+    for (const { node, label, underAttack } of this.nodes) {
+      const labelOffset = this.outerRingScreenRadius(underAttack) + LABEL_GAP_PX;
       node.scale.set(radius / (MARKER_RADIUS * this.viewportScale));
       label.scale.set(1 / this.viewportScale);
       label.position.set(node.position.x, node.position.y + labelOffset / this.viewportScale);
@@ -155,16 +189,13 @@ export class MarkersLayer {
     this.labels.removeChildren().forEach(child => child.destroy({ children: true }));
     this.nodes = [];
     this.rings = [];
+    this.attackRings = [];
     const theme = this.theme;
     if (!theme) return;
 
     const textColor = theme.foreground;
     const background = theme.background;
 
-    const flagTextures = Promise.all([
-      lucideTexture(TriangleAlert, '#f59e0b'),
-      lucideTexture(Droplet, '#ef4444'),
-    ]);
 
     for (const marker of this.markerData) {
       const node = new Container();
@@ -174,6 +205,12 @@ export class MarkersLayer {
       const fallback = cssColorToNumber(marker.color, FALLBACK_COLOR);
       const halo = new Graphics().circle(0, 0, HALO_RADIUS).fill({ color: fallback, alpha: 0.25 });
       node.addChild(halo);
+      if (marker.underAttack) {
+        const attack = attackRing();
+        attack.visible = this.attackVisible;
+        this.attackRings.push(attack);
+        node.addChild(attack);
+      }
       const ring = strengthRing(marker.strength, fallback);
       ring.visible = this.ringVisible(marker.frontline);
       this.rings.push({ ring, frontline: marker.frontline });
@@ -200,18 +237,13 @@ export class MarkersLayer {
           });
       }
 
-      if (marker.underAttack || marker.bloodMoon) {
-        flagTextures.then(([attack, blood]) => {
+      if (marker.bloodMoon) {
+        lucideTexture(Droplet, '#ef4444').then(texture => {
           if (generation !== this.generation) return;
-          const flags: Texture[] = [];
-          if (marker.underAttack) flags.push(attack);
-          if (marker.bloodMoon) flags.push(blood);
-          flags.forEach((texture, index) => {
-            const sprite = new Sprite(texture);
-            sprite.setSize(FLAG_SIZE, FLAG_SIZE);
-            sprite.position.set(MARKER_RADIUS + 3 + index * (FLAG_SIZE + 2), -MARKER_RADIUS - FLAG_SIZE - 2);
-            node.addChild(sprite);
-          });
+          const sprite = new Sprite(texture);
+          sprite.setSize(FLAG_SIZE, FLAG_SIZE);
+          sprite.position.set(MARKER_RADIUS + 3, -MARKER_RADIUS - FLAG_SIZE - 2);
+          node.addChild(sprite);
         });
       }
 
@@ -227,7 +259,7 @@ export class MarkersLayer {
       });
       label.anchor.set(0.5, 0);
       this.labels.addChild(label);
-      this.nodes.push({ node, label });
+      this.nodes.push({ node, label, underAttack: marker.underAttack });
     }
     this.applyZoom();
   }
