@@ -49,8 +49,8 @@ export const CastleState = __t.object("CastleState", {
   relativeStrength: __t.f64(),
   commanders: __t.u32(),
   flags: __t.array(__t.string()),
-  weaponReadyAt: __t.option(__t.timestamp()),
   updatedAt: __t.timestamp(),
+  weaponReadyAt: __t.option(__t.timestamp()),
 });
 export type CastleState = __Infer<typeof CastleState>;
 

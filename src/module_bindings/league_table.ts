@@ -17,7 +17,5 @@ export default __t.row({
   lastPolledAt: __t.option(__t.timestamp()).name("last_polled_at"),
   lastSuccessAt: __t.option(__t.timestamp()).name("last_success_at"),
   lastError: __t.option(__t.string()).name("last_error"),
-  lastStrengthSampleAt: __t
-    .option(__t.timestamp())
-    .name("last_strength_sample_at"),
+  lastStrengthSampleAt: __t.option(__t.timestamp()).name("last_strength_sample_at"),
 });
