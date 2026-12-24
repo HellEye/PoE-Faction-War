@@ -61,13 +61,3 @@ export function unionRegions(regions: MultiPolygon[]): MultiPolygon {
   const [first, ...rest] = regions;
   return rest.length > 0 ? polygonClipping.union(first, ...rest) : first;
 }
-
-export function multiPolygonToPath(shape: MultiPolygon): string {
-  return shape
-    .map(polygon =>
-      polygon
-        .map(ring => `M${ring.map(([x, y]) => `${x} ${y}`).join('L')}Z`)
-        .join('')
-    )
-    .join('');
-}

@@ -3,16 +3,12 @@ import type { MultiPolygon } from 'polygon-clipping';
 import { SiteHeader } from '../../components/site-header';
 import { FactionMark } from '../../components/faction-mark';
 import { getFactionIcon } from '../../lib/factions';
-import { CastleMap, type MapLayer, type MapMarker } from './castle-map';
+import { CastleMap } from './castle-map';
+import type { MapLayer, MapMarker } from './map-types';
 import { formatFlags, formatTimestamp, isBloodMoon, isUnderAttack } from './castle-status';
 import { colorForFaction, UNKNOWN_COLOR, useLeagueData } from './use-league-data';
 import { landscapeBounds, resolveLandscape } from './landscape';
-import {
-  computeInfluenceRegions,
-  multiPolygonToPath,
-  unionRegions,
-  type Bounds,
-} from './geometry';
+import { computeInfluenceRegions, unionRegions, type Bounds } from './geometry';
 import { useMapStore } from './store';
 
 const MAP_PADDING = 100;
@@ -89,7 +85,7 @@ export function CastleMapPage() {
       key,
       color: group.color,
       unknown: group.unknown,
-      path: multiPolygonToPath(unionRegions(group.regions)),
+      region: unionRegions(group.regions),
     }));
   }, [castles, stateByIndex, factionByName, regionsByIndex]);
 
