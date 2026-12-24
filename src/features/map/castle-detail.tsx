@@ -3,6 +3,7 @@ import {
   ArrowDown,
   ArrowRight,
   ArrowUp,
+  Bomb,
   ChevronRight,
   Calculator,
   Droplet,
@@ -21,7 +22,8 @@ import { pct } from '../factions/strength-bar';
 import { CastleLink } from './castle-link';
 import { estimateArmyPower } from './army-power';
 import { expectedHourlyChange } from './strength-falloff';
-import { formatTimeAgo, formatTimestamp, isBloodMoon, isUnderAttack } from './castle-status';
+import { formatTimeAgo, formatTimestamp, flagLabel, hasWeapon, isBloodMoon, isUnderAttack, readyAtMs } from './castle-status';
+import { WeaponCountdown } from './weapon-countdown';
 import { STRENGTH_TREND } from './map-config';
 import { useNow } from './use-now';
 import { colorForFaction, type LeagueCastle } from './use-league-data';
@@ -131,6 +133,13 @@ export function CastleDetail({ castle, state, castleByIndex, stateByIndex, facti
           )}
         </div>
         {state && state.flags.length > 0 && <FlagChips flags={state.flags} />}
+        {state && hasWeapon(state.flags) && (
+          <div className="flex items-center gap-2 text-purple-700 dark:text-purple-300">
+            <Bomb aria-hidden className="size-3.5" />
+            <span>Weapon</span>
+            <WeaponCountdown readyAtMs={readyAtMs(state.weaponReadyAt)} />
+          </div>
+        )}
       </header>
 
       {state && trend && (
@@ -223,17 +232,21 @@ function FlagChips({ flags }: { flags: readonly string[] }) {
     <ul className="flex flex-wrap gap-1" aria-label="Flags">
       {flags.map(flag => {
         const attack = isUnderAttack([flag]);
-        const blood = !attack && isBloodMoon([flag]);
+        const blood = isBloodMoon([flag]);
+        const weapon = hasWeapon([flag]);
         const tone = attack
           ? 'bg-amber-500/15 text-amber-600 dark:text-amber-400'
           : blood
             ? 'bg-red-500/15 text-red-600 dark:text-red-400'
-            : 'bg-muted text-muted-foreground';
+            : weapon
+              ? 'bg-purple-500/15 text-purple-700 dark:text-purple-300'
+              : 'bg-muted text-muted-foreground';
         return (
           <li key={flag} className={`flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium ${tone}`}>
             {attack && <TriangleAlert aria-hidden className="size-3.5" />}
             {blood && <Droplet aria-hidden className="size-3.5" />}
-            {attack ? 'Under attack' : blood ? 'Blood moon' : flag}
+            {weapon && <Bomb aria-hidden className="size-3.5" />}
+            {flagLabel(flag)}
           </li>
         );
       })}

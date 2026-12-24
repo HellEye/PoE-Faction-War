@@ -93,6 +93,23 @@ Use `.default(value)` only for a newly appended migration-safe field. Do not put
 
 Optional columns: `nickname: t.option(t.string())`
 
+### Adding or changing columns on existing tables
+
+This project publishes to Maincloud with existing data, so schema edits must be non-destructive. Unless absolutely necessary:
+
+- Add new columns to the **end** of the table's column object, after all existing columns (even if a column like `updatedAt` would read better at the end).
+- Give every new column a **default** so existing rows can be migrated. Use `.default(undefined)` for `t.option(...)` columns, or another sensible default for other types: `t.option(t.timestamp()).default(undefined)`, `t.u32().default(0)`, `t.string().default('')`.
+- Never add a default to a primary-key, unique, or auto-increment column.
+
+Example from `castleState` in `spacetimedb/src/index.ts`:
+
+```typescript
+updatedAt: t.timestamp(),
+weaponReadyAt: t.option(t.timestamp()).default(undefined), // new column: appended last, with a default
+```
+
+A column added without a default, or in the middle of the schema, can block automatic migration and cause the table's data to be lost on publish.
+
 Schema builders describe the database's wire types; they are not TypeScript type names. For example, a `t.u16()` value is a TypeScript `number`, not a value cast to a type named `u16`.
 
 ## Indexes

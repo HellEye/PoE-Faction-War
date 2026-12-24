@@ -2,6 +2,7 @@ import { Link } from '@tanstack/react-router';
 import { useSpacetimeDB } from 'spacetimedb/react';
 import { ThemeToggle } from './theme-toggle';
 import { LastUpdated } from './last-updated';
+import { WeaponBanner } from './weapon-banner';
 import { LEAGUE } from '../lib/league';
 
 type Page = 'map' | 'castles' | 'factions' | 'activity' | 'settings';
@@ -40,6 +41,7 @@ export function SiteHeader({ current, className = 'mb-6' }: { current: Page; cla
         <LastUpdated />
         <ThemeToggle />
       </div>
+      <WeaponBanner />
     </header>
   );
 }

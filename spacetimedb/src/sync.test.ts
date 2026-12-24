@@ -34,7 +34,20 @@ const sample = {
       relative_strength: 0.95343,
       commanders: 9,
       adjacent_castle_indices: [91, 50],
-      flags: { 'under attack': true, 'blood moon': false },
+      flags: { UnderAttack: true, BloodMoon: false },
+    },
+    {
+      index: 2,
+      block_x: 3,
+      block_y: 4,
+      captured: '2026-12-15T01:01:22Z',
+      faction: 'Karui',
+      account: 'Bomber#1234',
+      relative_strength: 1,
+      commanders: 5,
+      adjacent_castle_indices: [],
+      flags: { HasWeapon: true, WeaponPreparing: true },
+      weapon_ready_at: '2026-12-26T19:00:00Z',
     },
   ],
   meta: { last_update: '2026-12-20T01:04:11Z' },
@@ -54,15 +67,29 @@ const state = (overrides: Partial<CastleState> = {}): CastleState => ({
 test('parses and flattens castles', () => {
   const parsed = parseSyncResponse(sample);
   assert.equal(parsed.lastUpdate, '2026-12-20T01:04:11Z');
-  assert.equal(parsed.castles.length, 2);
-  const [first, second] = parsed.castles;
+  assert.equal(parsed.castles.length, 3);
+  const [first, second, weapon] = parsed.castles;
   assert.deepEqual(
     { index: first.index, blockX: first.blockX, blockY: first.blockY, adjacentIndices: first.adjacentIndices },
     { index: 0, blockX: -2, blockY: 12, adjacentIndices: [34, 43, 68, 77] }
   );
   assert.equal(first.capturedAtMicros, BigInt(Date.parse("2026-12-14T12:56:54Z")) * 1000n);
   assert.deepEqual(first.flags, []);
-  assert.deepEqual(second.flags, ['under attack']);
+  assert.deepEqual(second.flags, ['UnderAttack']);
+  assert.equal(second.weaponReadyAtMicros, undefined);
+});
+
+test('parses weapon flags and weapon_ready_at', () => {
+  const { castles } = parseSyncResponse(sample);
+  const weapon = castles[2];
+  assert.deepEqual(weapon.flags, ['HasWeapon', 'WeaponPreparing']);
+  assert.equal(weapon.weaponReadyAtMicros, BigInt(Date.parse('2026-12-26T19:00:00Z')) * 1000n);
+});
+
+test('rejects a malformed weapon_ready_at', () => {
+  const bad = structuredClone(sample);
+  (bad.data[2] as { weapon_ready_at: unknown }).weapon_ready_at = 'soon';
+  assert.throws(() => parseSyncResponse(bad), /weapon_ready_at/);
 });
 
 test('rejects duplicate indices', () => {
@@ -96,7 +123,8 @@ test('ownership change depends on faction or capture time only', () => {
 test('sameState detects snapshot-only changes', () => {
   assert.equal(sameState(state(), state()), true);
   assert.equal(sameState(state(), state({ commanders: 3 })), false);
-  assert.equal(sameState(state(), state({ flags: ['blood moon'] })), false);
+  assert.equal(sameState(state(), state({ flags: ['BloodMoon'] })), false);
+  assert.equal(sameState(state(), state({ weaponReadyAtMicros: 5_000_000n })), false);
 });
 
 test('league URL escapes spaces', () => {

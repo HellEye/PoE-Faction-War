@@ -3,7 +3,7 @@ import { useMemo, useState } from 'react';
 import { SiteHeader } from '../components/site-header';
 import { FactionMark } from '../components/faction-mark';
 import { colorForFaction, useLeagueData } from '../features/map/use-league-data';
-import { formatFlags, formatTimestamp, isBloodMoon, isUnderAttack } from '../features/map/castle-status';
+import { formatFlags, formatTimestamp } from '../features/map/castle-status';
 import { CastleLink } from '../features/map/castle-link';
 
 export const Route = createFileRoute('/castles')({
@@ -138,10 +138,6 @@ function CastleList() {
                 {rows.map(castle => {
                   const state = stateByIndex.get(castle.index);
                   const flags = state?.flags ?? [];
-                  const flagText = [
-                    isUnderAttack(flags) && 'Under attack',
-                    isBloodMoon(flags) && 'Blood moon',
-                  ].filter(Boolean).join(', ');
                   return (
                     <tr key={castle.index} className="border-b">
                       <td className="py-2 pr-4 tabular-nums">{castle.index}</td>
@@ -169,7 +165,7 @@ function CastleList() {
                       </td>
                       <td className="py-2 pr-4 tabular-nums">{state?.commanders ?? '—'}</td>
                       <td className="py-2 pr-4">{formatTimestamp(state?.capturedAt)}</td>
-                      <td className="py-2 text-muted-foreground">{flagText || formatFlags(flags)}</td>
+                      <td className="py-2 text-muted-foreground">{formatFlags(flags)}</td>
                     </tr>
                   );
                 })}

@@ -8,6 +8,19 @@ export type CastleLayout = {
   adjacentIndices: number[];
 };
 
+// Flag names the endgame-castles API sends in `flags`. Matched exactly.
+export const API_FLAG = {
+  underAttack: 'UnderAttack',
+  bloodMoon: 'BloodMoon',
+  hasWeapon: 'HasWeapon',
+  weaponPreparing: 'WeaponPreparing',
+} as const;
+
+export type ApiFlagName = (typeof API_FLAG)[keyof typeof API_FLAG];
+
+// Only the flags the API currently sends. Unknown keys are kept as active flag names too.
+export type ApiFlags = Partial<Record<ApiFlagName, boolean>>;
+
 export type CastleState = {
   index: number;
   faction: string;
@@ -16,6 +29,8 @@ export type CastleState = {
   relativeStrength: number;
   commanders: number;
   flags: string[];
+  // When the castle's weapon is ready. Only set while the API reports one.
+  weaponReadyAtMicros?: bigint;
 };
 
 export type ParsedSync = {
@@ -33,7 +48,8 @@ type RawCastle = {
   relative_strength: unknown;
   commanders: unknown;
   adjacent_castle_indices: unknown;
-  flags: unknown;
+  flags?: ApiFlags | null;
+  weapon_ready_at?: string | null;
 };
 
 const fail = (msg: string): never => {
@@ -66,11 +82,21 @@ export function flagNames(flags: unknown): string[] {
     .sort();
 }
 
-export function parseCapturedMicros(value: unknown): bigint {
-  const str = asString(value, 'captured');
+export function parseTimestampMicros(value: unknown, field: string): bigint {
+  const str = asString(value, field);
   const ms = Date.parse(str);
-  if (Number.isNaN(ms)) fail(`captured is not a valid timestamp: ${str}`);
+  if (Number.isNaN(ms)) fail(`${field} is not a valid timestamp: ${str}`);
   return BigInt(ms) * 1000n;
+}
+
+export function parseCapturedMicros(value: unknown): bigint {
+  return parseTimestampMicros(value, 'captured');
+}
+
+// Optional timestamp: absent or null means the API reports none.
+function parseOptionalTimestampMicros(value: unknown, field: string): bigint | undefined {
+  if (value === undefined || value === null) return undefined;
+  return parseTimestampMicros(value, field);
 }
 
 export function parseSyncResponse(body: unknown): ParsedSync {
@@ -97,6 +123,7 @@ export function parseSyncResponse(body: unknown): ParsedSync {
       relativeStrength: asNumber(raw.relative_strength, 'relative_strength'),
       commanders: asInt(raw.commanders, 'commanders'),
       flags: flagNames(raw.flags),
+      weaponReadyAtMicros: parseOptionalTimestampMicros(raw.weapon_ready_at, 'weapon_ready_at'),
     };
   });
 
@@ -104,7 +131,7 @@ export function parseSyncResponse(body: unknown): ParsedSync {
 }
 
 // A change of owner or a new capture time means a new ownership event.
-// Strength, commanders, account and flags are snapshot-only.
+// Strength, commanders, account, flags and weapon time are snapshot-only.
 export function isOwnershipChange(
   previous: Pick<CastleState, 'faction' | 'capturedAtMicros'>,
   next: Pick<CastleState, 'faction' | 'capturedAtMicros'>
@@ -119,6 +146,7 @@ export function sameState(a: CastleState, b: CastleState): boolean {
     a.capturedAtMicros === b.capturedAtMicros &&
     a.relativeStrength === b.relativeStrength &&
     a.commanders === b.commanders &&
+    a.weaponReadyAtMicros === b.weaponReadyAtMicros &&
     a.flags.length === b.flags.length &&
     a.flags.every((flag, i) => flag === b.flags[i])
   );

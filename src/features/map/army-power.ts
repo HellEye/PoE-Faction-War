@@ -1,7 +1,7 @@
 // Estimated army power from a table of full-strength power by castles held. No imports, so it can be unit-tested
 // with node --test. Estimates come from unofficial community calculations. Observed readings override nearby estimates.
 
-type Source = 'observed' | 'estimate';
+type Source = "observed" | "estimate";
 
 type Point = {
   castles: number;
@@ -14,8 +14,16 @@ export type PowerEstimate = {
   exact: boolean;
 };
 
-const est = (castles: number, power: number): Point => ({ castles, power, source: 'estimate' });
-
+const est = (castles: number, power: number): Point => ({
+  castles,
+  power,
+  source: "estimate",
+});
+const obs = (castles: number, power: number): Point => ({
+  castles,
+  power,
+  source: "observed",
+});
 // Add real readings as { castles: 36, power: ..., source: 'observed' }
 const POINTS: Point[] = [
   est(10, 8_285_714),
@@ -28,6 +36,9 @@ const POINTS: Point[] = [
   est(80, 100_000),
   est(90, 55_000),
   est(100, 10_000),
+  obs(29, 1_300_000),
+  obs(33, 910_000),
+  obs(38, 760_000),
 ];
 
 // Estimates this close to a real reading are ignored.
@@ -38,10 +49,16 @@ const MIN_POWER_FRACTION = 0.1;
 const ROUND_TO = 1000;
 
 function buildTable(points: Point[]): Point[] {
-  const observed = points.filter(p => p.source === 'observed');
+  const observed = points.filter((p) => p.source === "observed");
 
   return points
-    .filter(p => p.source === 'observed' || !observed.some(o => Math.abs(o.castles - p.castles) <= OVERRIDE_RADIUS))
+    .filter(
+      (p) =>
+        p.source === "observed" ||
+        !observed.some(
+          (o) => Math.abs(o.castles - p.castles) <= OVERRIDE_RADIUS,
+        ),
+    )
     .sort((a, b) => a.castles - b.castles);
 }
 
@@ -50,12 +67,12 @@ const TABLE = buildTable(POINTS);
 // Full-strength power for a faction holding `castles` castles. Returns null outside the range covered by data.
 // Between points, power is interpolated geometrically, which matches the exponential shape of the data.
 export function armyPower(castles: number): PowerEstimate | null {
-  const i = TABLE.findIndex(p => p.castles >= castles);
+  const i = TABLE.findIndex((p) => p.castles >= castles);
   if (i === -1) return null;
 
   const hi = TABLE[i];
   if (hi.castles === castles) {
-    return { power: hi.power, exact: hi.source === 'observed' };
+    return { power: hi.power, exact: hi.source === "observed" };
   }
   if (i === 0) return null;
 
@@ -67,13 +84,18 @@ export function armyPower(castles: number): PowerEstimate | null {
 
 // Strength is a fraction in [0, 1]. Non-finite input is treated as 0.
 export function strengthPowerFactor(strength: number): number {
-  const clamped = Number.isFinite(strength) ? Math.min(1, Math.max(0, strength)) : 0;
+  const clamped = Number.isFinite(strength)
+    ? Math.min(1, Math.max(0, strength))
+    : 0;
   return MIN_POWER_FRACTION + (1 - MIN_POWER_FRACTION) * clamped;
 }
 
 // Power for a castle at its current strength, rounded to the nearest 1000. Exact only when the table is exact
 // and the castle is at full strength, since the strength scaling is itself an assumption.
-export function estimateArmyPower(castles: number, strength: number): PowerEstimate | null {
+export function estimateArmyPower(
+  castles: number,
+  strength: number,
+): PowerEstimate | null {
   const base = armyPower(castles);
   if (!base) return null;
   const factor = strengthPowerFactor(strength);

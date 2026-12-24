@@ -43,7 +43,8 @@ Known facts and assumptions:
 - About 100 castles in total. The API currently reports 99.
 - In-game castle names are not in the API. They are maintained locally in `spacetimedb/src/castle-names.ts`, keyed by `index`.
 - `block_x` and `block_y` are small integer block coordinates. The map scales them by `BLOCK_SCALE` (currently 50) in `castle-map-page.tsx`.
-- `flags` is usually empty. It can report "under attack" and "blood moon" (blood moon drains troops over time). Exact key names are not yet confirmed. Matching is by substring (`attack`, `blood`) until we see real keys.
+- `flags` is usually empty. Keys are matched exactly: `UnderAttack` (under attack), `BloodMoon` (blood moon, drains troops over time; key name assumed, not yet confirmed against live data), `HasWeapon` and `WeaponPreparing` (weapon event). Names are defined in `API_FLAG` in `spacetimedb/src/sync.ts` and mirrored in `src/features/map/castle-status.ts`.
+- Weapon event: one castle can carry a weapon. Its `weapon_ready_at` (ISO timestamp) is the time the weapon can destroy a castle of another faction. It may recur, so the frontend shows the earliest upcoming ready time across castles with `HasWeapon`.
 - Factions seen so far: Ezomyte, Maraketh, Karui. The module seeds these three. Unknown factions fall back to a neutral colour.
 
 ## 2. Leagues
@@ -80,7 +81,7 @@ spacetime.json           module path, target server, env (CONTACT_EMAIL, APP_VER
 | `league` | yes | League registry and poll status: `name`, `active`, `lastUpdate` (API `meta.last_update`), `lastPolledAt`, `lastSuccessAt`, `lastError`. |
 | `faction` | yes | `name` (PK), `color`. |
 | `castle` | yes | Static layout per league and index: `league`, `index`, `name`, `blockX`, `blockY`, `adjacentIndices`. Changes only when layout changes. |
-| `castle_state` | yes | Current owner per league and index: `faction`, `account`, `capturedAt`, `relativeStrength`, `commanders`, `flags`, `updatedAt`. One row per castle. |
+| `castle_state` | yes | Current owner per league and index: `faction`, `account`, `capturedAt`, `relativeStrength`, `commanders`, `flags`, `weaponReadyAt`, `updatedAt`. One row per castle. |
 | `ownership_change` | yes | Append-only history. Written only when owner, account, or capture time changes: `league`, `index`, `previousFaction`, `newFaction`, `account`, `relativeStrength`, `capturedAt`, `recordedAt`. |
 | `snapshot` | yes | Periodic full-state snapshot header (`league`, `takenAt`, `apiLastUpdate`). An initial snapshot is taken on the first successful sync. |
 | `snapshot_castle` | yes | Castle rows belonging to one snapshot (indexed by `snapshotId`). |
@@ -114,7 +115,7 @@ Environment (set in `spacetime.json` and passed on publish):
 
 ## 6. Frontend
 
-- **Map (`/`):** Pixi map of castles at `block_x * BLOCK_SCALE`, `block_y * BLOCK_SCALE`. Each castle's Voronoi cell is clipped to its influence radius (per-castle overrides in `src/features/map/map-config.ts`), and the rest is gray. Lines join adjacent castles, solid for the same faction and dashed otherwise (styles in `map-config.ts`). Colour by owning faction. Markers keep a readable size when zoomed out and show under-attack and blood-moon badges. A side panel shows owner, account, captured time, strength, commanders, flags, and adjacent castle names.
+- **Map (`/`):** Pixi map of castles at `block_x * BLOCK_SCALE`, `block_y * BLOCK_SCALE`. Each castle's Voronoi cell is clipped to its influence radius (per-castle overrides in `src/features/map/map-config.ts`), and the rest is gray. Lines join adjacent castles, solid for the same faction and dashed otherwise (styles in `map-config.ts`). Colour by owning faction. Markers keep a readable size when zoomed out and show under-attack and blood-moon badges, plus a static purple ring for weapon castles. A header banner shows a countdown to the weapon's ready time and is hidden when no castle has a weapon. A side panel shows owner, account, captured time, strength, commanders, flags, and adjacent castle names.
 - **Castles (`/castles`):** Sortable and filterable table (name, owner, flagged only, search). Columns: index, name, owner, account, strength, commanders, captured, flags.
 - **Activity (`/activity`):** Feed of `ownership_change` for the current league, newest first.
 - **Connection:** `SpacetimeDBProvider` is client-only and anonymous. `useLeagueData()` provides league-filtered tables and lookups for all pages.
@@ -126,7 +127,7 @@ Borders are not implemented yet. The API's `adjacent_castle_indices` gives the r
 
 1. **Done: API rework.** Pure sync logic with tests. Server rewritten for live polling. Client bindings regenerated. Earlier player-submission code removed. Frontend type-checks and builds.
 2. **Next: runtime verification.** Publish locally with `CONTACT_EMAIL` and `APP_VERSION` set. Confirm the poll, initial snapshot, and change rows. Check the User-Agent on requests and confirm the flag key names.
-3. **Content:** Fill in `castle-names.ts`. Confirm flag keys and tune the flag matching.
+3. **Content:** Fill in `castle-names.ts`. Confirm the `BloodMoon` flag key and the weapon event's behaviour (recurrence, meaning of `WeaponPreparing`).
 4. **Map polish:** Retune `landscape.ts` to block coordinates. Add borders from `adjacent_castle_indices` if wanted.
 5. **Other leagues:** Add HC, SSF, and HC SSF through the `league` table and the polling entries.
 6. **Maincloud:** Publish to Maincloud only after explicit approval.
@@ -134,7 +135,9 @@ Borders are not implemented yet. The API's `adjacent_castle_indices` gives the r
 ## 8. Open questions
 
 - In-game castle names, keyed by `index`.
-- Exact flag keys for "under attack" and "blood moon".
+- Confirm the `BloodMoon` flag key against live data.
+- Whether the weapon ring should follow the under-attack visibility setting (currently always shown).
+- What to display when `HasWeapon` is set but `weapon_ready_at` is missing.
 - Whether to keep `BLOCK_SCALE = 50` or retune the landscape.
 - Whether to take periodic snapshots beyond the initial one, and how often.
 - Retention policy for `ownership_change` and `snapshot` once the league runs for a long time.

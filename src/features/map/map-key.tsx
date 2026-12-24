@@ -13,6 +13,11 @@ export function MapKey() {
       <Entry label="Blood moon">
         <Droplet className="size-4 text-red-500" />
       </Entry>
+      <Entry label="Weapon">
+        <svg viewBox="0 0 16 16" className="size-4 fill-none stroke-purple-500" strokeWidth="1.5">
+          <circle cx="8" cy="8" r="7" />
+        </svg>
+      </Entry>
       <Entry label="Same faction">
         <span className="w-5 border-t-2 border-current" />
       </Entry>

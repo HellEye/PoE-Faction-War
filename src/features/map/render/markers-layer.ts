@@ -16,6 +16,8 @@ const ATTACK_RING_WIDTH = 1.5;
 const ATTACK_PULSE_AMPLITUDE = 1.5;
 const ATTACK_PULSE_PERIOD_MS = 1200;
 const ATTACK_COLOR = 0xf59e0b;
+const WEAPON_COLOR = 0xa855f7;
+const WEAPON_RING_WIDTH = 1.5;
 const FLAG_SIZE = 7;
 const PIXEL_STROKE = 2;
 // On-screen marker radius at fit zoom, and how much it grows as you zoom in.
@@ -50,10 +52,18 @@ function strengthRing(strength: number | null, color: number): Graphics {
 
 /** Outer edge of the under-attack ring at its widest point of the pulse, in marker-local units. */
 const ATTACK_RING_MAX_OUTER = ATTACK_RING_RADIUS + ATTACK_PULSE_AMPLITUDE + ATTACK_RING_WIDTH / 2;
+// The weapon ring sits outside the attack pulse's widest point, so the two never overlap.
+const WEAPON_RING_RADIUS = ATTACK_RING_MAX_OUTER + 1 + WEAPON_RING_WIDTH / 2;
+const WEAPON_RING_OUTER = WEAPON_RING_RADIUS + WEAPON_RING_WIDTH / 2;
 
 /** Thin ring marking an under-attack castle. The pulse is applied by scaling it in `MarkersLayer.animate`. */
 function attackRing(): Graphics {
   return new Graphics().circle(0, 0, ATTACK_RING_RADIUS).stroke({ width: ATTACK_RING_WIDTH, color: ATTACK_COLOR });
+}
+
+/** Static purple ring marking a castle holding the weapon. */
+function weaponRing(): Graphics {
+  return new Graphics().circle(0, 0, WEAPON_RING_RADIUS).stroke({ width: WEAPON_RING_WIDTH, color: WEAPON_COLOR });
 }
 
 /** Castle markers: icon or dot, status flags, name labels and the selection ring. */
@@ -66,7 +76,7 @@ export class MarkersLayer {
   private theme: ThemeColors | null = null;
   private selectedId: number | null = null;
   private markerData: MapMarker[] = [];
-  private nodes: { node: Container; label: Text; underAttack: boolean }[] = [];
+  private nodes: { node: Container; label: Text; underAttack: boolean; weapon: boolean }[] = [];
   private rings: { ring: Graphics; frontline: boolean }[] = [];
   private attackRings: Graphics[] = [];
   private attackVisible = true;
@@ -148,7 +158,8 @@ export class MarkersLayer {
     const selected = this.placed.find(p => p.id === this.selectedId);
     if (!selected) return;
     const underAttack = this.markerData.some(m => m.id === selected.id && m.underAttack);
-    const radius = (this.outerRingScreenRadius(underAttack) + 3) / this.viewportScale;
+    const weapon = this.markerData.some(m => m.id === selected.id && m.weapon);
+    const radius = (this.outerRingScreenRadius(underAttack, weapon) + 3) / this.viewportScale;
     this.selectionRing
       .circle(selected.x, selected.y, radius)
       .stroke({ width: PIXEL_STROKE / this.viewportScale, color: 0xffffff });
@@ -163,9 +174,10 @@ export class MarkersLayer {
   }
 
   /** Screen radius of the outer edge of the outermost visible ring around a marker. */
-  private outerRingScreenRadius(underAttack = false) {
+  private outerRingScreenRadius(underAttack = false, weapon = false) {
     const showAttack = underAttack && this.attackVisible;
-    const outer = showAttack ? ATTACK_RING_MAX_OUTER : STRENGTH_RING_RADIUS + STRENGTH_RING_WIDTH / 2;
+    let outer = showAttack ? ATTACK_RING_MAX_OUTER : STRENGTH_RING_RADIUS + STRENGTH_RING_WIDTH / 2;
+    if (weapon) outer = WEAPON_RING_OUTER;
     return (this.screenRadius() * outer) / MARKER_RADIUS;
   }
 
@@ -173,8 +185,8 @@ export class MarkersLayer {
   private applyZoom() {
     const radius = this.screenRadius();
     const showLabels = this.zoom() >= LABEL_MIN_ZOOM;
-    for (const { node, label, underAttack } of this.nodes) {
-      const labelOffset = this.outerRingScreenRadius(underAttack) + LABEL_GAP_PX;
+    for (const { node, label, underAttack, weapon } of this.nodes) {
+      const labelOffset = this.outerRingScreenRadius(underAttack, weapon) + LABEL_GAP_PX;
       node.scale.set(radius / (MARKER_RADIUS * this.viewportScale));
       label.scale.set(1 / this.viewportScale);
       label.position.set(node.position.x, node.position.y + labelOffset / this.viewportScale);
@@ -211,6 +223,7 @@ export class MarkersLayer {
         this.attackRings.push(attack);
         node.addChild(attack);
       }
+      if (marker.weapon) node.addChild(weaponRing());
       const ring = strengthRing(marker.strength, fallback);
       ring.visible = this.ringVisible(marker.frontline);
       this.rings.push({ ring, frontline: marker.frontline });
@@ -259,7 +272,7 @@ export class MarkersLayer {
       });
       label.anchor.set(0.5, 0);
       this.labels.addChild(label);
-      this.nodes.push({ node, label, underAttack: marker.underAttack });
+      this.nodes.push({ node, label, underAttack: marker.underAttack, weapon: marker.weapon });
     }
     this.applyZoom();
   }

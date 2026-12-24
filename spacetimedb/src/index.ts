@@ -82,6 +82,7 @@ const castleState = table(
     commanders: t.u32(),
     flags: t.array(t.string()),
     updatedAt: t.timestamp(),
+    weaponReadyAt: t.option(t.timestamp()).default(undefined),
   },
 );
 
@@ -375,6 +376,7 @@ function applySync(
       relativeStrength: incoming.relativeStrength,
       commanders: incoming.commanders,
       flags: incoming.flags,
+      weaponReadyAtMicros: incoming.weaponReadyAtMicros,
     };
     const existing = states.get(incoming.index);
     if (!existing) {
@@ -388,6 +390,7 @@ function applySync(
         relativeStrength: state.relativeStrength,
         commanders: state.commanders,
         flags: state.flags,
+        weaponReadyAt: optionalTimestamp(state.weaponReadyAtMicros),
         updatedAt: now,
       });
       continue;
@@ -417,6 +420,7 @@ function applySync(
       relativeStrength: state.relativeStrength,
       commanders: state.commanders,
       flags: state.flags,
+      weaponReadyAt: optionalTimestamp(state.weaponReadyAtMicros),
       updatedAt: now,
     });
   }
@@ -503,6 +507,10 @@ function recordError(
   }
 }
 
+function optionalTimestamp(micros: bigint | undefined): Timestamp | undefined {
+  return micros === undefined ? undefined : new Timestamp(micros);
+}
+
 function toState(row: {
   index: number;
   faction: string;
@@ -511,6 +519,7 @@ function toState(row: {
   relativeStrength: number;
   commanders: number;
   flags: readonly string[];
+  weaponReadyAt?: Timestamp;
 }): CastleState {
   return {
     index: row.index,
@@ -520,6 +529,7 @@ function toState(row: {
     relativeStrength: row.relativeStrength,
     commanders: row.commanders,
     flags: [...row.flags],
+    weaponReadyAtMicros: row.weaponReadyAt?.microsSinceUnixEpoch,
   };
 }
 

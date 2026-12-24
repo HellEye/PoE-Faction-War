@@ -6,7 +6,7 @@ import { getFactionIcon } from '../../lib/factions';
 import { CastleMap } from './castle-map';
 import { UNCLAIMED_COLOR, influenceRadiusBlocks } from './map-config';
 import type { MapConnection, MapLayer, MapMarker } from './map-types';
-import { isBloodMoon, isUnderAttack } from './castle-status';
+import { hasWeapon, isBloodMoon, isUnderAttack } from './castle-status';
 import { colorForFaction, useLeagueData } from './use-league-data';
 import { landscapeBounds, resolveLandscape } from './landscape';
 import {
@@ -168,6 +168,7 @@ export function CastleMapPage({ focusCastleId }: { focusCastleId: number | null 
         icon: owner !== undefined ? getFactionIcon(owner) : undefined,
         underAttack: isUnderAttack(flags),
         bloodMoon: isBloodMoon(flags),
+        weapon: hasWeapon(flags),
         strength: state ? clampFraction(state.relativeStrength) : null,
         frontline: castle.frontline,
       };

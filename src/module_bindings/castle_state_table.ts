@@ -20,5 +20,6 @@ export default __t.row({
   relativeStrength: __t.f64().name("relative_strength"),
   commanders: __t.u32(),
   flags: __t.array(__t.string()),
+  weaponReadyAt: __t.option(__t.timestamp()).name("weapon_ready_at"),
   updatedAt: __t.timestamp().name("updated_at"),
 });

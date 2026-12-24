@@ -40,6 +40,8 @@ export class MapScene {
   private theme: ThemeColors | null = null;
   private hoveredId: number | null = null;
   private dragging = false;
+  // Set on every zoom event; the redraw happens once per frame in the ticker.
+  private scaleDirty = false;
   private readonly abort = new AbortController();
 
   // Map coordinates start at (minX, minY), so the world is offset to start at the viewport origin.
@@ -61,8 +63,17 @@ export class MapScene {
       this.markers.container
     );
     viewport.addChild(this.world);
-    app.ticker.add(() => this.markers.animate(performance.now()));
-    viewport.on('zoomed', () => this.syncScale());
+    app.ticker.add(() => {
+      if (this.scaleDirty) {
+        this.scaleDirty = false;
+        this.syncScale();
+      }
+      this.markers.animate(performance.now());
+    });
+    // Touchpads emit many zoom events per frame, so the layer redraw is coalesced into the ticker.
+    viewport.on('zoomed', () => {
+      this.scaleDirty = true;
+    });
     viewport.on('drag-start', () => {
       this.dragging = true;
       this.updateCursor();
