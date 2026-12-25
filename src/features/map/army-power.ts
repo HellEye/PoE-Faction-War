@@ -36,9 +36,13 @@ const POINTS: Point[] = [
   est(80, 100_000),
   est(90, 55_000),
   est(100, 10_000),
-  obs(29, 1_300_000),
-  obs(33, 910_000),
   obs(38, 760_000),
+  obs(37, 790_000),
+  obs(36, 820_000),
+  obs(35, 850_000),
+  obs(34, 880_000),
+  obs(33, 910_000),
+  obs(29, 1_300_000),
 ];
 
 // Estimates this close to a real reading are ignored.
@@ -108,9 +112,13 @@ export function estimateArmyPower(
 // Inverse of estimateArmyPower: the strength at which a faction holding `castles` castles has `power` army.
 // Null when the table has no data for that castle count, or when the power is out of reach (above full strength,
 // or below the floor at zero strength).
-export function strengthForPower(castles: number, power: number): number | null {
+export function strengthForPower(
+  castles: number,
+  power: number,
+): number | null {
   const base = armyPower(castles);
   if (!base) return null;
-  const strength = (power / base.power - MIN_POWER_FRACTION) / (1 - MIN_POWER_FRACTION);
+  const strength =
+    (power / base.power - MIN_POWER_FRACTION) / (1 - MIN_POWER_FRACTION);
   return strength >= 0 && strength <= 1 ? strength : null;
 }
