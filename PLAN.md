@@ -14,7 +14,7 @@
 
 ## 1. API contract
 
-Endpoint: `https://web.poecdn.com/api/endgame-castles/<League>`. Spaces in the league name must be escaped. Current league is `Conquerors of Wraeclast`. HC, SSF, and HC SSF use prefixes (e.g. `HC SSF Conquerors of Wraeclast`).
+Endpoint: `https://web.poecdn.com/api/endgame-castles/<League>`. Spaces in the league name must be escaped. Four leagues are polled: `Conquerors of Wraeclast`, `HC Conquerors of Wraeclast`, `SSF Conquerors of Wraeclast`, and `HC SSF Conquerors of Wraeclast`.
 
 Response shape:
 
@@ -51,9 +51,10 @@ Known facts and assumptions:
 
 Every table is keyed by `league`, so adding HC, SSF, and HC SSF later needs no schema changes.
 
-- Only `Conquerors of Wraeclast` is polled today. The `league` table is seeded on first publish.
-- The frontend reads its league from `src/lib/league.ts`.
-- To add a league: insert a `league` row, add the polling entry, and select it in the UI. The `init` seed only runs on first publish, so a new league needs explicit inserts.
+- All four leagues are polled. `ensureLeagues` in `spacetimedb/src/index.ts` inserts any missing `league` rows on `init` and at the start of each poll, so existing databases pick up new leagues without a republish.
+- The frontend league registry is `src/lib/league.ts`. Short keys are used in the URL: `trade`, `hc`, `ssf`, `hcssf`.
+- To add a league: add it to `LEAGUES` in both `src/lib/league.ts` and `spacetimedb/src/index.ts`, and regenerate bindings if needed.
+- Active league resolution: the `league` URL param, then the saved preference (`poe-faction-war:league` in localStorage), then the base league. The root route redirects to add the param when it is missing, and the middleware keeps it on internal links.
 
 ## 3. Repo layout
 
@@ -119,7 +120,7 @@ Environment (set in `spacetime.json` and passed on publish):
 - **Castles (`/castles`):** Sortable and filterable table (name, owner, flagged only, search). Columns: index, name, owner, account, strength, commanders, captured, flags.
 - **Activity (`/activity`):** Feed of `ownership_change` for the current league, newest first.
 - **Connection:** `SpacetimeDBProvider` is client-only and anonymous. `useLeagueData()` provides league-filtered tables and lookups for all pages.
-- **Header:** shared site header with navigation, league label, live status, and theme toggle.
+- **Header:** shared site header with navigation, league dropdown, live status, and theme toggle.
 
 Borders are not implemented yet. The API's `adjacent_castle_indices` gives the real adjacency graph, so borders can use it directly instead of Delaunay neighbours.
 
@@ -129,8 +130,7 @@ Borders are not implemented yet. The API's `adjacent_castle_indices` gives the r
 2. **Next: runtime verification.** Publish locally with `CONTACT_EMAIL` and `APP_VERSION` set. Confirm the poll, initial snapshot, and change rows. Check the User-Agent on requests and confirm the flag key names.
 3. **Content:** Fill in `castle-names.ts`. Confirm the `BloodMoon` flag key and the weapon event's behaviour (recurrence, meaning of `WeaponPreparing`).
 4. **Map polish:** Retune `landscape.ts` to block coordinates. Add borders from `adjacent_castle_indices` if wanted.
-5. **Other leagues:** Add HC, SSF, and HC SSF through the `league` table and the polling entries.
-6. **Maincloud:** Publish to Maincloud only after explicit approval.
+5. **Maincloud:** Publish to Maincloud only after explicit approval.
 
 ## 8. Open questions
 

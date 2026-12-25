@@ -1,6 +1,6 @@
 # PoE Faction War
 
-A live map of the PoE2 faction war. The SpacetimeDB module polls the official endgame-castles API every minute and stores the current state, ownership changes, and periodic snapshots. The league is currently fixed to `Conquerors of Wraeclast` (see `src/lib/league.ts` and `spacetimedb/src/index.ts`).
+A live map of the PoE2 faction war. The SpacetimeDB module polls the official endgame-castles API every minute and stores the current state, ownership changes, and periodic snapshots. It tracks four leagues: `Conquerors of Wraeclast` (base), HC, SSF, and HC SSF. The league registry is in `src/lib/league.ts` and `spacetimedb/src/index.ts`. The header dropdown switches leagues. The choice is saved locally and shown in the `league` URL param (`trade`, `hc`, `ssf`, `hcssf`).
 
 Module environment variables, read via `ctx.env`:
 

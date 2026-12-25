@@ -261,9 +261,13 @@ const FACTIONS = [
   { name: "Karui", color: "#10b981" },
 ];
 
-// Full API league names, as they appear in the endpoint path. Only the base league is
-// active for now. HC, SSF and HC SSF variants are added as rows here later.
-const LEAGUES = ["Conquerors of Wraeclast"];
+// Full API league names, as they appear in the endpoint path. Each variant has its own castles and ownership.
+const LEAGUES = [
+  "Conquerors of Wraeclast",
+  "HC Conquerors of Wraeclast",
+  "SSF Conquerors of Wraeclast",
+  "HC SSF Conquerors of Wraeclast",
+];
 
 const POLL_INTERVAL_MICROS = 60_000_000n;
 const FETCH_TIMEOUT = TimeDuration.fromMillis(15_000);
@@ -275,9 +279,19 @@ export const init = spacetimedb.init((ctx) => {
   for (const f of FACTIONS) {
     if (!ctx.db.faction.name.find(f.name)) ctx.db.faction.insert(f);
   }
+  ensureLeagues(ctx);
+  if ([...ctx.db.pollTimer.iter()].length === 0) {
+    ctx.db.pollTimer.insert({
+      scheduledId: 0n,
+      scheduledAt: ScheduleAt.interval(POLL_INTERVAL_MICROS),
+    });
+  }
+});
+
+function ensureLeagues(tx: Tx) {
   for (const name of LEAGUES) {
-    if (!ctx.db.league.name.find(name)) {
-      ctx.db.league.insert({
+    if (!tx.db.league.name.find(name)) {
+      tx.db.league.insert({
         name,
         active: true,
         lastUpdate: undefined,
@@ -288,13 +302,7 @@ export const init = spacetimedb.init((ctx) => {
       });
     }
   }
-  if ([...ctx.db.pollTimer.iter()].length === 0) {
-    ctx.db.pollTimer.insert({
-      scheduledId: 0n,
-      scheduledAt: ScheduleAt.interval(POLL_INTERVAL_MICROS),
-    });
-  }
-});
+}
 
 export const pollCastles = spacetimedb.procedure(
   { onSchedule: pollTimer },
@@ -303,9 +311,11 @@ export const pollCastles = spacetimedb.procedure(
   (ctx) => {
     if (!ctx.sender.isEqual(ctx.databaseIdentity)) return {};
 
-    const leagues = ctx.withTx((tx) =>
-      [...tx.db.league.iter()].filter((l) => l.active).map((l) => l.name),
-    );
+    // Runs on every poll so leagues added to LEAGUES reach existing databases without a republish.
+    const leagues = ctx.withTx((tx) => {
+      ensureLeagues(tx);
+      return [...tx.db.league.iter()].filter((l) => l.active).map((l) => l.name);
+    });
     const contact = ctx.env.CONTACT_EMAIL;
     const version = ctx.env.APP_VERSION;
 

@@ -3,7 +3,7 @@ import { useSpacetimeDB } from 'spacetimedb/react';
 import { ThemeToggle } from './theme-toggle';
 import { LastUpdated } from './last-updated';
 import { WeaponBanner } from './weapon-banner';
-import { LEAGUE } from '../lib/league';
+import { LeagueSelect } from '../features/league/league-select';
 
 type Page = 'map' | 'castles' | 'factions' | 'activity' | 'settings';
 
@@ -35,7 +35,7 @@ export function SiteHeader({ current, className = 'mb-6' }: { current: Page; cla
         </nav>
       </div>
       <div className="flex items-center gap-3">
-        <span className="text-xs text-muted-foreground">{LEAGUE}</span>
+        <LeagueSelect />
         <span className={isActive ? 'text-sm text-green-600' : 'text-sm text-red-600'}>
           {isActive ? 'Live' : 'Offline'}
         </span>

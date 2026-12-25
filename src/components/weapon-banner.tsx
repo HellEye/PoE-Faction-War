@@ -1,20 +1,16 @@
 import { useMemo } from 'react';
 import { Bomb } from 'lucide-react';
-import { useLeagueDataStore } from '../features/data/league-data-store';
+import { useLeagueData } from '../features/map/use-league-data';
 import { nextWeaponState, readyAtMs } from '../features/map/castle-status';
 import { CastleLink } from '../features/map/castle-link';
 import { WeaponCountdown } from '../features/map/weapon-countdown';
 
 /** Header banner counting down to the soonest weapon. Renders nothing when no castle has a weapon. */
 export function WeaponBanner() {
-  const states = useLeagueDataStore(s => s.states);
-  const castles = useLeagueDataStore(s => s.castles);
+  const { stateByIndex, castleByIndex } = useLeagueData();
 
-  const weapon = useMemo(() => nextWeaponState(states), [states]);
-  const castleName = useMemo(
-    () => castles.find(c => c.index === weapon?.index)?.name,
-    [castles, weapon]
-  );
+  const weapon = useMemo(() => nextWeaponState(stateByIndex.values()), [stateByIndex]);
+  const castleName = weapon ? castleByIndex.get(weapon.index)?.name : undefined;
   if (!weapon) return null;
 
   return (

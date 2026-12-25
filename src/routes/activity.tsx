@@ -2,7 +2,7 @@ import { ClientOnly, createFileRoute, Link } from '@tanstack/react-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { FactionMark } from '../components/faction-mark';
 import { SiteHeader } from '../components/site-header';
-import { LEAGUE } from '../lib/league';
+import { useActiveLeague } from '../features/league/use-active-league';
 import { formatTimestamp } from '../features/map/castle-status';
 import { castleMapLink } from '../features/map/castle-link';
 import { colorForFaction, UNKNOWN_COLOR, useLeagueData } from '../features/map/use-league-data';
@@ -25,6 +25,7 @@ function ActivityPage() {
 
 function ActivityFeed() {
   const { factionByName, castleByIndex, ready: castlesReady } = useLeagueData();
+  const { name: leagueName } = useActiveLeague();
   // Only this page reads ownership changes, so it subscribes here rather than at app root.
   const [changes, changesReady] = useTable(tables.ownershipChange);
   const ready = castlesReady && changesReady;
@@ -32,9 +33,9 @@ function ActivityFeed() {
   const rows = useMemo(
     () =>
       changes
-        .filter(c => c.league === LEAGUE)
+        .filter(c => c.league === leagueName)
         .sort((a, b) => (a.id < b.id ? 1 : a.id > b.id ? -1 : 0)),
-    [changes]
+    [changes, leagueName]
   );
 
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);

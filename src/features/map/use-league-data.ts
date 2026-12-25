@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import type { Castle } from '../../module_bindings/types';
-import { LEAGUE } from '../../lib/league';
+import { useActiveLeague } from '../league/use-active-league';
 import { useLeagueDataStore } from '../data/league-data-store';
 import { computeFrontlineIndices } from './frontline';
 import type { StrengthPoint } from './strength-trend';
@@ -16,11 +16,12 @@ export function useLeagueData() {
   const states = useLeagueDataStore(s => s.states);
   const samples = useLeagueDataStore(s => s.samples);
   const ready = useLeagueDataStore(s => s.loaded);
+  const { name: leagueName } = useActiveLeague();
 
-  const leagueCastles = useMemo(() => castles.filter(c => c.league === LEAGUE), [castles]);
+  const leagueCastles = useMemo(() => castles.filter(c => c.league === leagueName), [castles, leagueName]);
   const stateByIndex = useMemo(
-    () => new Map(states.filter(s => s.league === LEAGUE).map(s => [s.index, s])),
-    [states]
+    () => new Map(states.filter(s => s.league === leagueName).map(s => [s.index, s])),
+    [states, leagueName]
   );
   const frontlineIndices = useMemo(
     () => computeFrontlineIndices(leagueCastles, stateByIndex),
@@ -36,14 +37,14 @@ export function useLeagueData() {
   const samplesByIndex = useMemo(() => {
     const byIndex = new Map<number, StrengthPoint[]>();
     for (const sample of samples) {
-      if (sample.league !== LEAGUE) continue;
+      if (sample.league !== leagueName) continue;
       const points = byIndex.get(sample.index) ?? [];
       points.push({ atMicros: Number(sample.sampledAt.microsSinceUnixEpoch), strength: sample.relativeStrength });
       byIndex.set(sample.index, points);
     }
     for (const points of byIndex.values()) points.sort((a, b) => a.atMicros - b.atMicros);
     return byIndex;
-  }, [samples]);
+  }, [samples, leagueName]);
 
   return {
     factions,

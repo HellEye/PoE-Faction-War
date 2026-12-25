@@ -4,14 +4,20 @@ import {
   Outlet,
   Scripts,
   createRootRoute,
+  retainSearchParams,
 } from '@tanstack/react-router';
 import { TanStackRouterDevtools } from '@tanstack/react-router-devtools';
 import appCss from '../index.css?url';
 import { themeInitScript } from '../lib/theme';
 import { AppProviders } from '../features/providers';
 import { LeagueDataSync } from '../features/data/league-data-sync';
+import { LeagueUrlSync } from '../features/league/league-url-sync';
+import { validateLeagueSearch } from '../features/league/league-search';
 
 export const Route = createRootRoute({
+  validateSearch: validateLeagueSearch,
+  // Keeps `league` on every internal link and navigation, so links stay on the same league.
+  search: { middlewares: [retainSearchParams(['league'])] },
   head: () => ({
     meta: [
       { charSet: 'utf-8' },
@@ -33,6 +39,7 @@ function RootComponent() {
       </head>
       <body className="flex min-h-svh flex-col bg-background text-foreground antialiased">
         <AppProviders>
+          <LeagueUrlSync />
           <LeagueDataSync />
           <div className="flex min-h-0 flex-1 flex-col">
             <Outlet />

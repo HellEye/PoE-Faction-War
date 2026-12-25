@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { useTable } from 'spacetimedb/react';
 import { tables } from '../../module_bindings';
-import { LEAGUE } from '../../lib/league';
+import { useActiveLeague } from '../league/use-active-league';
 import { useLeagueDataStore } from './league-data-store';
 
 // Mounted once at the app root so subscriptions live for the whole session.
@@ -12,6 +12,7 @@ export function LeagueDataSync() {
   const [states, statesReady] = useTable(tables.castleState);
   const [samples, samplesReady] = useTable(tables.castleStrengthSample);
   const [leagues, leaguesReady] = useTable(tables.league);
+  const activeLeague = useActiveLeague();
   const setSnapshot = useLeagueDataStore(s => s.setSnapshot);
   const setLastSuccessAtMs = useLeagueDataStore(s => s.setLastSuccessAtMs);
 
@@ -21,7 +22,7 @@ export function LeagueDataSync() {
     setSnapshot({ factions, castles, states, samples }, synced);
   }, [factions, castles, states, samples, synced, setSnapshot]);
 
-  const lastSuccessAt = leagues.find(l => l.name === LEAGUE)?.lastSuccessAt;
+  const lastSuccessAt = leagues.find(l => l.name === activeLeague.name)?.lastSuccessAt;
   const lastSuccessAtMs = lastSuccessAt ? Number(lastSuccessAt.microsSinceUnixEpoch / 1000n) : null;
   useEffect(() => {
     if (leaguesReady) setLastSuccessAtMs(lastSuccessAtMs);
