@@ -24,8 +24,7 @@ export type FalloffBreakdown = {
 
 export function expectedHourlyBreakdown(commanders: number, enemies: readonly FalloffNeighbour[]): FalloffBreakdown {
   const enemyCommanders = enemies.reduce((sum, enemy) => sum + enemy.commanders, 0);
-  const commanderRate =
-    enemies.length > 0 ? FALLOFF_PER_HOUR.perCommanderAdvantage * Math.max(0, commanders - enemyCommanders) : 0;
+  const commanderRate = FALLOFF_PER_HOUR.perCommanderAdvantage * Math.max(0, commanders - enemyCommanders);
   const siegeRate = -FALLOFF_PER_HOUR.perEnemy * enemies.length;
   const baseline = FALLOFF_PER_HOUR.self;
   return { baseline, commanders: commanderRate, sieges: siegeRate, total: baseline + commanderRate + siegeRate };

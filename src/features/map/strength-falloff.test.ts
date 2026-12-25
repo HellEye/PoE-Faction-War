@@ -2,8 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { expectedHourlyBreakdown, expectedHourlyChange } from './strength-falloff.ts';
 
-test('an isolated castle gains 0.5% per hour', () => {
-  assert.equal(expectedHourlyChange(10, []), 0.005);
+test('an isolated castle gains 0.5% per hour plus commander advantage over zero enemies', () => {
+  assert.equal(expectedHourlyChange(0, []), 0.005);
+  assert.ok(Math.abs(expectedHourlyChange(10, []) - (0.005 + 10 * 0.0005)) < 1e-12);
 });
 
 test('each enemy neighbour costs 1% per hour', () => {

@@ -1,4 +1,5 @@
 import { useMemo, type ReactNode } from 'react';
+import { Link } from '@tanstack/react-router';
 import {
   ArrowDown,
   ArrowRight,
@@ -19,9 +20,9 @@ import {
 import { FactionMark } from '../../components/faction-mark';
 import type { CastleState, Faction } from '../../module_bindings/types';
 import { pct } from '../factions/strength-bar';
-import { CastleLink, CopyCastleLinkButton } from './castle-link';
+import { CastleLink, CopyCastleLinkButton, castleMapLink } from './castle-link';
 import { estimateArmyPower } from './army-power';
-import { expectedHourlyBreakdown, type FalloffBreakdown } from './strength-falloff';
+import { expectedHourlyBreakdown, FALLOFF_PER_HOUR, type FalloffBreakdown } from './strength-falloff';
 import { formatTimeAgo, formatTimestamp, flagLabel, hasWeapon, isBloodMoon, isUnderAttack, readyAtMs } from './castle-status';
 import { WeaponCountdown } from './weapon-countdown';
 import { STRENGTH_TREND } from './map-config';
@@ -71,15 +72,22 @@ export function CastleDetail({ castle, state, castleByIndex, stateByIndex, facti
   const enemyCount = neighbours.filter(n => n.relation === 'enemy').length;
   const alliedCount = neighbours.filter(n => n.relation === 'allied').length;
 
-  const expectedBreakdown = useMemo(
+  const enemyCastles = useMemo<CommanderEnemy[]>(
     () =>
-      state && owner
-        ? expectedHourlyBreakdown(
-            state.commanders,
-            neighbours.filter(n => n.relation === 'enemy').map(n => ({ commanders: n.state?.commanders ?? 0 }))
-          )
-        : null,
-    [state, owner, neighbours]
+      neighbours
+        .filter(n => n.relation === 'enemy')
+        .map(n => ({
+          castle: n.castle,
+          commanders: n.state?.commanders ?? 0,
+          color: colorForFaction(n.state?.faction, factionByName),
+        }))
+        .sort((a, b) => b.commanders - a.commanders),
+    [neighbours, factionByName]
+  );
+
+  const expectedBreakdown = useMemo(
+    () => (state && owner ? expectedHourlyBreakdown(state.commanders, enemyCastles) : null),
+    [state, owner, enemyCastles]
   );
   const expectedRate = expectedBreakdown?.total ?? null;
 
@@ -144,6 +152,7 @@ export function CastleDetail({ castle, state, castleByIndex, stateByIndex, facti
               trend={trend}
               breakdown={expectedBreakdown}
               enemyCount={enemyCount}
+              strength={state.relativeStrength}
             />
           )}
         </section>
@@ -177,6 +186,10 @@ export function CastleDetail({ castle, state, castleByIndex, stateByIndex, facti
             </Stat>
           )}
         </dl>
+      )}
+
+      {state && owner && (
+        <CommanderBreakdown commanders={state.commanders} enemies={enemyCastles} ownerColor={ownerColor} />
       )}
 
       {neighbours.length > 0 && (
@@ -228,6 +241,113 @@ export function CastleDetail({ castle, state, castleByIndex, stateByIndex, facti
         </details>
       )}
     </div>
+  );
+}
+
+type CommanderEnemy = {
+  castle: LeagueCastle;
+  commanders: number;
+  color: string;
+};
+
+function formatNet(net: number): string {
+  return net > 0 ? `+${net}` : `${net}`;
+}
+
+function CommanderBreakdown({
+  commanders,
+  enemies,
+  ownerColor,
+}: {
+  commanders: number;
+  enemies: readonly CommanderEnemy[];
+  ownerColor: string;
+}) {
+  const enemyTotal = enemies.reduce((sum, enemy) => sum + enemy.commanders, 0);
+  // Both bars share one scale, so their lengths can be compared directly.
+  const scale = Math.max(commanders, enemyTotal);
+  const share = (value: number) => (scale > 0 ? (value / scale) * 100 : 0);
+  const net = commanders - enemyTotal;
+  const bonus = FALLOFF_PER_HOUR.perCommanderAdvantage * Math.max(0, net);
+
+  const summary =
+    net > 0
+      ? `${net} ahead, ${formatSigned(bonus, 2)}/h. Enemies need ${net} more commanders to remove the bonus.`
+      : net < 0
+        ? `${-net} behind, no bonus. This castle needs ${-net} more commanders to gain one.`
+        : 'Level, no bonus. Adding commanders to either side would change it.';
+
+  return (
+    <details className="group border-t pt-2">
+      <summary className="flex cursor-pointer list-none items-center justify-between rounded py-1 text-xs text-muted-foreground hover:text-foreground [&::-webkit-details-marker]:hidden">
+        <span className="flex items-center gap-1">
+          <ChevronRight aria-hidden className="size-3.5 transition-transform group-open:rotate-90" />
+          Commander balance
+        </span>
+        <span className="flex items-center gap-1 font-mono tabular-nums" title="Commanders here minus adjacent enemy commanders">
+          <Users aria-hidden className="size-3.5" />
+          {formatNet(net)}
+        </span>
+      </summary>
+      <div className="mt-1 flex flex-col gap-2 text-xs">
+        <div className="grid grid-cols-[6rem_1fr_3rem] items-center gap-2">
+          <span className="truncate">This castle</span>
+          <span aria-hidden className="h-3 overflow-hidden rounded-full bg-muted">
+            <span
+              className="block h-full rounded-full"
+              style={{ width: `${share(commanders)}%`, backgroundColor: ownerColor }}
+            />
+          </span>
+          <span className="text-right font-mono tabular-nums" title="Commanders stationed here">
+            {commanders}
+          </span>
+        </div>
+
+        <div className="grid grid-cols-[6rem_1fr_3rem] items-center gap-2">
+          <span className="truncate">Adjacent enemies ({enemies.length})</span>
+          <span aria-hidden className="h-3 overflow-hidden rounded-full bg-muted">
+            <span className="flex h-full rounded-full" style={{ width: `${share(enemyTotal)}%` }}>
+              {enemies.map(enemy =>
+                enemy.commanders > 0 ? (
+                  <Link
+                    key={enemy.castle.index}
+                    {...castleMapLink(enemy.castle.index)}
+                    aria-label={`${enemy.castle.name}: ${enemy.commanders} commanders`}
+                    title={`${enemy.castle.name}: ${enemy.commanders} commanders (${Math.round((enemy.commanders / enemyTotal) * 100)}% of enemy total)`}
+                    className="h-full hover:brightness-125"
+                    style={{ flex: `${enemy.commanders} 1 0%`, backgroundColor: enemy.color }}
+                  />
+                ) : null
+              )}
+            </span>
+          </span>
+          <span className="text-right font-mono tabular-nums" title="Commanders in adjacent enemy castles">
+            {enemyTotal}
+          </span>
+        </div>
+
+        {enemies.length > 0 ? (
+          <ul className="flex flex-col">
+            {enemies.map(enemy => (
+              <li key={enemy.castle.index}>
+                <CastleLink castleId={enemy.castle.index} className="flex items-center gap-2 rounded px-1 py-0.5 hover:bg-muted">
+                  <span aria-hidden className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: enemy.color }} />
+                  <span className="flex-1 truncate">{enemy.castle.name}</span>
+                  <span className="font-mono tabular-nums text-muted-foreground">
+                    {enemy.commanders}
+                    {enemyTotal > 0 && <span className="ml-1">({Math.round((enemy.commanders / enemyTotal) * 100)}%)</span>}
+                  </span>
+                </CastleLink>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-muted-foreground">No adjacent enemy castles.</p>
+        )}
+
+        <p className="text-muted-foreground">{summary}</p>
+      </div>
+    </details>
   );
 }
 
@@ -338,9 +458,12 @@ function formatSigned(fraction: number, decimals = 1): string {
   return `${value > 0 ? '+' : ''}${value.toFixed(decimals)}%`;
 }
 
+// Changes below this rate (0.05% per hour) are shown as flat.
+const FLAT_RATE_PER_HOUR = 0.0005;
+
 // Signed percentage points, or null when the change is too small to show.
 function formatChange(fraction: number | null): string | null {
-  if (fraction === null || Math.abs(fraction * 100) < 0.05) return null;
+  if (fraction === null || Math.abs(fraction) < FLAT_RATE_PER_HOUR) return null;
   return formatSigned(fraction);
 }
 
@@ -383,15 +506,19 @@ function StrengthBreakdown({
   trend,
   breakdown,
   enemyCount,
+  strength,
 }: {
   trend: Trend;
   breakdown: FalloffBreakdown | null;
   enemyCount: number;
+  strength: number;
 }) {
   const delta = formatChange(trend.deltaLookback);
   const lookback = `Change in the last ${STRENGTH_TREND.lookbackMinutes} min`;
-  // Only defined once a live rate exists, so the difference is meaningful.
-  const other = breakdown && trend.ratePerHour !== null ? trend.ratePerHour - breakdown.total : null;
+  // Only defined once a live rate exists, so the difference is meaningful. Hidden at full strength or when
+  // the observed change is flat, since any gap there is not a real extra source.
+  const showOther = trend.ratePerHour !== null && strength < 1 && formatChange(trend.ratePerHour) !== null;
+  const other = breakdown && trend.ratePerHour !== null && showOther ? trend.ratePerHour - breakdown.total : null;
 
   return (
     <details className="group border-t pt-2">
