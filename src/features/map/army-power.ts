@@ -104,3 +104,13 @@ export function estimateArmyPower(
     exact: base.exact && factor === 1,
   };
 }
+
+// Inverse of estimateArmyPower: the strength at which a faction holding `castles` castles has `power` army.
+// Null when the table has no data for that castle count, or when the power is out of reach (above full strength,
+// or below the floor at zero strength).
+export function strengthForPower(castles: number, power: number): number | null {
+  const base = armyPower(castles);
+  if (!base) return null;
+  const strength = (power / base.power - MIN_POWER_FRACTION) / (1 - MIN_POWER_FRACTION);
+  return strength >= 0 && strength <= 1 ? strength : null;
+}

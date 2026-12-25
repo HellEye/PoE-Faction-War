@@ -12,11 +12,27 @@ export const FALLOFF_PER_HOUR = {
 
 export type FalloffNeighbour = { commanders: number };
 
-export function expectedHourlyChange(commanders: number, enemies: readonly FalloffNeighbour[]): number {
-  let rate = FALLOFF_PER_HOUR.self;
+export type FalloffBreakdown = {
+  // Gained by the castle itself each hour.
+  baseline: number;
+  // Gained from commander advantage over each enemy castle.
+  commanders: number;
+  // Lost to enemy castles beside it (negative).
+  sieges: number;
+  total: number;
+};
+
+export function expectedHourlyBreakdown(commanders: number, enemies: readonly FalloffNeighbour[]): FalloffBreakdown {
+  let commanderRate = 0;
+  let siegeRate = 0;
   for (const enemy of enemies) {
-    rate -= FALLOFF_PER_HOUR.perEnemy;
-    rate += FALLOFF_PER_HOUR.perCommanderAdvantage * Math.max(0, commanders - enemy.commanders);
+    siegeRate -= FALLOFF_PER_HOUR.perEnemy;
+    commanderRate += FALLOFF_PER_HOUR.perCommanderAdvantage * Math.max(0, commanders - enemy.commanders);
   }
-  return rate;
+  const baseline = FALLOFF_PER_HOUR.self;
+  return { baseline, commanders: commanderRate, sieges: siegeRate, total: baseline + commanderRate + siegeRate };
+}
+
+export function expectedHourlyChange(commanders: number, enemies: readonly FalloffNeighbour[]): number {
+  return expectedHourlyBreakdown(commanders, enemies).total;
 }

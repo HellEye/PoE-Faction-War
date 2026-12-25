@@ -11,16 +11,15 @@ export function LeagueDataSync() {
   const [castles, castlesReady] = useTable(tables.castle);
   const [states, statesReady] = useTable(tables.castleState);
   const [samples, samplesReady] = useTable(tables.castleStrengthSample);
-  const [changes, changesReady] = useTable(tables.ownershipChange);
   const [leagues, leaguesReady] = useTable(tables.league);
   const setSnapshot = useLeagueDataStore(s => s.setSnapshot);
   const setLastSuccessAtMs = useLeagueDataStore(s => s.setLastSuccessAtMs);
 
-  const synced = factionsReady && castlesReady && statesReady && samplesReady && changesReady;
+  const synced = factionsReady && castlesReady && statesReady && samplesReady;
 
   useEffect(() => {
-    setSnapshot({ factions, castles, states, samples, changes }, synced);
-  }, [factions, castles, states, samples, changes, synced, setSnapshot]);
+    setSnapshot({ factions, castles, states, samples }, synced);
+  }, [factions, castles, states, samples, synced, setSnapshot]);
 
   const lastSuccessAt = leagues.find(l => l.name === LEAGUE)?.lastSuccessAt;
   const lastSuccessAtMs = lastSuccessAt ? Number(lastSuccessAt.microsSinceUnixEpoch / 1000n) : null;

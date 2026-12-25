@@ -4,7 +4,6 @@ import type {
   CastleState,
   CastleStrengthSample,
   Faction,
-  OwnershipChange,
 } from '../../module_bindings/types';
 
 export type LeagueDataSnapshot = {
@@ -12,7 +11,6 @@ export type LeagueDataSnapshot = {
   castles: readonly Castle[];
   states: readonly CastleState[];
   samples: readonly CastleStrengthSample[];
-  changes: readonly OwnershipChange[];
 };
 
 type LeagueDataStore = LeagueDataSnapshot & {
@@ -29,7 +27,6 @@ export const useLeagueDataStore = create<LeagueDataStore>(set => ({
   castles: [],
   states: [],
   samples: [],
-  changes: [],
   loaded: false,
   lastSuccessAtMs: null,
   setSnapshot: (snapshot, synced) =>

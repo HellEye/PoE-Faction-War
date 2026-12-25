@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { expectedHourlyChange } from './strength-falloff.ts';
+import { expectedHourlyBreakdown, expectedHourlyChange } from './strength-falloff.ts';
 
 test('an isolated castle gains 0.5% per hour', () => {
   assert.equal(expectedHourlyChange(10, []), 0.005);
@@ -18,4 +18,12 @@ test('commander advantage over an enemy adds 0.05% per commander', () => {
 
 test('commander deficit does not reduce the rate', () => {
   assert.equal(expectedHourlyChange(1, [{ commanders: 4 }]), expectedHourlyChange(1, [{ commanders: 1 }]));
+});
+
+test('the breakdown splits the rate into baseline, commanders and sieges', () => {
+  const breakdown = expectedHourlyBreakdown(5, [{ commanders: 3 }, { commanders: 7 }]);
+  assert.equal(breakdown.baseline, 0.005);
+  assert.ok(Math.abs(breakdown.commanders - 2 * 0.0005) < 1e-12);
+  assert.ok(Math.abs(breakdown.sieges - -0.02) < 1e-12);
+  assert.ok(Math.abs(breakdown.total - expectedHourlyChange(5, [{ commanders: 3 }, { commanders: 7 }])) < 1e-12);
 });

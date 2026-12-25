@@ -70,7 +70,11 @@ export function CastleMap({
   }, [scene]);
 
   useEffect(() => {
-    scene?.setOnSelect(onSelect);
+    scene?.setOnSelect(id => {
+      // A click already put the castle under the pointer, so don't re-center on it when the URL catches up.
+      focusedRef.current = id;
+      onSelect(id);
+    });
   }, [scene, onSelect]);
 
   useEffect(() => {

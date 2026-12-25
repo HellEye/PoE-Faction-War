@@ -12,6 +12,8 @@ export type FrontlineTarget = {
   strength: number;
   // Estimated army power of the defending faction. Null when the estimate has no data for its castle count.
   power: number | null;
+  // Castles held by the target's faction, which sets its full-strength army power.
+  held: number;
   flags: readonly string[];
 };
 
@@ -35,6 +37,7 @@ export function computeEnemyFrontlineTargets(
   for (const castle of castles) {
     const state = stateByIndex.get(castle.index);
     if (!state || state.faction === ownFaction) continue;
+    const held = heldByFaction.get(state.faction) ?? 0;
     const bordersOwn = castle.adjacentIndices.some(
       other => stateByIndex.get(other)?.faction === ownFaction
     );
@@ -44,7 +47,8 @@ export function computeEnemyFrontlineTargets(
       name: castle.name,
       faction: state.faction,
       strength: state.relativeStrength,
-      power: estimateArmyPower(heldByFaction.get(state.faction) ?? 0, state.relativeStrength)?.power ?? null,
+      power: estimateArmyPower(held, state.relativeStrength)?.power ?? null,
+      held,
       flags: state.flags ?? [],
     });
   }

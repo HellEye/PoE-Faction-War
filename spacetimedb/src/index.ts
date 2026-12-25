@@ -400,6 +400,8 @@ function applySync(
     if (sameState(previous, state)) continue;
 
     if (isOwnershipChange(previous, state)) {
+      // Samples from before a capture describe the previous owner, so they are dropped.
+      clearStrengthSamples(tx, leagueName, state.index);
       tx.db.ownershipChange.insert({
         id: 0n,
         league: leagueName,
@@ -493,6 +495,13 @@ function recordStrengthSamples(
   for (const s of expired) tx.db.castleStrengthSample.id.delete(s.id);
 
   tx.db.league.name.update({ ...row, lastStrengthSampleAt: now });
+}
+
+function clearStrengthSamples(tx: Tx, leagueName: string, index: number) {
+  const stale = [...tx.db.castleStrengthSample.byLeagueCastle.filter(leagueName)].filter(
+    (s) => s.index === index,
+  );
+  for (const s of stale) tx.db.castleStrengthSample.id.delete(s.id);
 }
 
 function recordError(

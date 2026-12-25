@@ -9,9 +9,16 @@ export const Route = createFileRoute('/')({
 
 function HomePage() {
   const { castle } = Route.useSearch();
+  const navigate = Route.useNavigate();
   return (
     <ClientOnly fallback={<p className="p-8 text-muted-foreground">Loading…</p>}>
-      <CastleMapPage focusCastleId={castle ?? null} />
+      <CastleMapPage
+        selectedCastleId={castle ?? null}
+        onSelectCastle={id =>
+          // Replace rather than push so each map click doesn't add a history entry.
+          navigate({ search: id === null ? {} : { castle: id }, replace: true })
+        }
+      />
     </ClientOnly>
   );
 }

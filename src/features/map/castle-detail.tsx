@@ -19,33 +19,19 @@ import {
 import { FactionMark } from '../../components/faction-mark';
 import type { CastleState, Faction } from '../../module_bindings/types';
 import { pct } from '../factions/strength-bar';
-import { CastleLink } from './castle-link';
+import { CastleLink, CopyCastleLinkButton } from './castle-link';
 import { estimateArmyPower } from './army-power';
-import { expectedHourlyChange } from './strength-falloff';
+import { expectedHourlyBreakdown, type FalloffBreakdown } from './strength-falloff';
 import { formatTimeAgo, formatTimestamp, flagLabel, hasWeapon, isBloodMoon, isUnderAttack, readyAtMs } from './castle-status';
 import { WeaponCountdown } from './weapon-countdown';
 import { STRENGTH_TREND } from './map-config';
 import { useNow } from './use-now';
 import { colorForFaction, type LeagueCastle } from './use-league-data';
-import {
-  computeTrend,
-  DEFAULT_TREND_OPTIONS,
-  formatDuration,
-  type StrengthPoint,
-  type Trend,
-  type TrendDirection,
-  type TrendOptions,
-} from './strength-trend';
-
-const MICROS_PER_MINUTE = 60_000_000;
-
-const TREND_OPTIONS: TrendOptions = {
-  ...DEFAULT_TREND_OPTIONS,
-  lookbackMicros: STRENGTH_TREND.lookbackMinutes * MICROS_PER_MINUTE,
-  halfLifeMicros: STRENGTH_TREND.recencyHalfLifeMinutes * MICROS_PER_MINUTE,
-  steadyPerHour: STRENGTH_TREND.steadyPercentPerHour / 100,
-  thresholdStepPercent: STRENGTH_TREND.thresholdStepPercent,
-};
+import { formatDuration, type StrengthPoint, type Trend } from './strength-trend';
+import { castleTrend } from './castle-trend';
+import { microsUntilArmyPower } from './army-eta';
+import { useArmyStrengthStore } from '../settings/army-strength-store';
+import { useFactionSelectionStore } from '../settings/faction-selection-store';
 
 type CastleDetailProps = {
   castle: LeagueCastle;
@@ -62,21 +48,7 @@ export function CastleDetail({ castle, state, castleByIndex, stateByIndex, facti
   const owner = state?.faction;
   const ownerColor = colorForFaction(owner, factionByName);
 
-  const trend = useMemo(
-    () =>
-      state
-        ? computeTrend(
-            {
-              points: samples,
-              current: state.relativeStrength,
-              nowMicros,
-              capturedAtMicros: Number(state.capturedAt.microsSinceUnixEpoch),
-            },
-            TREND_OPTIONS
-          )
-        : null,
-    [samples, state, nowMicros]
-  );
+  const trend = useMemo(() => (state ? castleTrend(state, samples, nowMicros) : null), [samples, state, nowMicros]);
 
   // Enemies first, since they are what threatens the castle.
   const neighbours = useMemo(() => {
@@ -99,28 +71,45 @@ export function CastleDetail({ castle, state, castleByIndex, stateByIndex, facti
   const enemyCount = neighbours.filter(n => n.relation === 'enemy').length;
   const alliedCount = neighbours.filter(n => n.relation === 'allied').length;
 
-  const expectedRate = useMemo(
+  const expectedBreakdown = useMemo(
     () =>
       state && owner
-        ? expectedHourlyChange(
+        ? expectedHourlyBreakdown(
             state.commanders,
             neighbours.filter(n => n.relation === 'enemy').map(n => ({ commanders: n.state?.commanders ?? 0 }))
           )
         : null,
     [state, owner, neighbours]
   );
+  const expectedRate = expectedBreakdown?.total ?? null;
 
-  const armyPower = useMemo(() => {
-    if (!state || !owner) return null;
-    let held = 0;
-    for (const s of stateByIndex.values()) if (s.faction === owner) held += 1;
-    return estimateArmyPower(held, state.relativeStrength);
-  }, [state, owner, stateByIndex]);
+  const held = useMemo(() => {
+    if (!owner) return 0;
+    let count = 0;
+    for (const s of stateByIndex.values()) if (s.faction === owner) count += 1;
+    return count;
+  }, [owner, stateByIndex]);
+
+  const armyPower = useMemo(() => (state && owner ? estimateArmyPower(held, state.relativeStrength) : null), [state, owner, held]);
+
+  const userArmy = useArmyStrengthStore(s => s.armyStrength);
+  const ownFaction = useFactionSelectionStore(s => s.ownFaction);
+  // Hidden for the user's own castles, since their army does not threaten them.
+  const armyEtaMicros = useMemo(
+    () =>
+      state && trend && owner && owner !== ownFaction && userArmy !== null
+        ? microsUntilArmyPower({ castles: held, strength: state.relativeStrength, trend, armyPower: userArmy })
+        : null,
+    [state, trend, owner, ownFaction, held, userArmy]
+  );
 
   return (
     <div className="flex flex-col gap-3 text-sm">
       <header className="flex flex-col gap-1">
-        <h2 className="text-base font-semibold">{castle.name}</h2>
+        <div className="flex items-center gap-2">
+          <h2 className="min-w-0 flex-1 text-base font-semibold">{castle.name}</h2>
+          <CopyCastleLinkButton castleId={castle.index} />
+        </div>
         <div className="flex items-center gap-2">
           {state ? (
             <>
@@ -146,10 +135,17 @@ export function CastleDetail({ castle, state, castleByIndex, stateByIndex, facti
         <section className="flex flex-col gap-2" aria-label="Strength">
           <div className="flex items-center justify-between gap-2">
             <span className="font-mono text-2xl leading-none">{pct(state.relativeStrength)}</span>
-            <TrendRate trend={trend} />
+            <TrendRate trend={trend} expectedRate={expectedRate} />
           </div>
           <StrengthGauge strength={state.relativeStrength} color={ownerColor} target={trend.targetPercent} />
-          <TrendDetails trend={trend} expectedRate={expectedRate} />
+          <TrendDetails trend={trend} />
+          {(expectedBreakdown || trend.deltaLookback !== null) && (
+            <StrengthBreakdown
+              trend={trend}
+              breakdown={expectedBreakdown}
+              enemyCount={enemyCount}
+            />
+          )}
         </section>
       )}
 
@@ -170,6 +166,14 @@ export function CastleDetail({ castle, state, castleByIndex, stateByIndex, facti
             >
               {armyPower.power.toLocaleString()}
               {!armyPower.exact && <span className="ml-1 text-xs text-muted-foreground">(estimate)</span>}
+              {armyEtaMicros !== null && userArmy !== null && (
+                <span
+                  className="block text-xs text-muted-foreground"
+                  title="Time until this castle's army falls to yours, at its current rate (estimate)"
+                >
+                  Reaches {userArmy.toLocaleString()} in {formatDuration(armyEtaMicros)}
+                </span>
+              )}
             </Stat>
           )}
         </dl>
@@ -321,61 +325,116 @@ function StrengthGauge({ strength, color, target }: { strength: number; color: s
   );
 }
 
-const TREND_DISPLAY: Record<Exclude<TrendDirection, 'unknown'>, { icon: typeof ArrowUp; label: string; tone: string }> = {
+const TREND_DISPLAY: Record<'rising' | 'falling', { icon: typeof ArrowUp; label: string; tone: string }> = {
   rising: { icon: ArrowUp, label: 'Rising', tone: 'text-emerald-600 dark:text-emerald-400' },
   falling: { icon: ArrowDown, label: 'Falling', tone: 'text-red-600 dark:text-red-400' },
-  steady: { icon: ArrowRight, label: 'Steady', tone: 'text-muted-foreground' },
 };
+
+const EXPECTED_TITLE = 'Expected change per hour from the unofficial formula (estimate)';
+
+// Signed percentage points. Rounds first so a tiny negative does not show as "-0.0%".
+function formatSigned(fraction: number, decimals = 1): string {
+  const value = Number((fraction * 100).toFixed(decimals));
+  return `${value > 0 ? '+' : ''}${value.toFixed(decimals)}%`;
+}
 
 // Signed percentage points, or null when the change is too small to show.
 function formatChange(fraction: number | null): string | null {
   if (fraction === null || Math.abs(fraction * 100) < 0.05) return null;
-  return `${fraction > 0 ? '+' : ''}${(fraction * 100).toFixed(1)}%`;
+  return formatSigned(fraction);
 }
 
-function TrendRate({ trend }: { trend: Trend }) {
-  if (trend.direction === 'unknown') return null;
-  const { icon: Icon, label, tone } = TREND_DISPLAY[trend.direction];
-  const rate = trend.direction === 'steady' ? null : formatChange(trend.ratePerHour);
+function TrendRate({ trend, expectedRate }: { trend: Trend; expectedRate: number | null }) {
+  if (trend.direction === 'rising' || trend.direction === 'falling') {
+    const { icon: Icon, label, tone } = TREND_DISPLAY[trend.direction];
+    return (
+      <span className={`flex items-center gap-1 ${tone}`} title={label}>
+        <Icon aria-hidden className="size-6" />
+        <span className="sr-only">{label}</span>
+        <span className="font-mono">{formatChange(trend.ratePerHour)}/h</span>
+      </span>
+    );
+  }
+  // No usable live average, so fall back to the calculated change.
+  if (expectedRate === null) return null;
+  const Icon = expectedRate < 0 ? ArrowDown : expectedRate > 0 ? ArrowUp : ArrowRight;
   return (
-    <span className={`flex items-center gap-1 ${tone}`} title={label}>
+    <span className="flex items-center gap-1 text-muted-foreground" title={EXPECTED_TITLE}>
       <Icon aria-hidden className="size-6" />
-      <span className="sr-only">{label}</span>
-      {rate && <span className="font-mono">{rate}/h</span>}
+      <span className="sr-only">{EXPECTED_TITLE}</span>
+      <span className="font-mono">{formatSigned(expectedRate)}/h</span>
     </span>
   );
 }
 
-function TrendDetails({ trend, expectedRate }: { trend: Trend; expectedRate: number | null }) {
+function TrendDetails({ trend }: { trend: Trend }) {
+  if (trend.targetPercent === null || trend.etaMicros === null) return null;
+  return (
+    <div className="flex justify-end font-mono text-xs text-muted-foreground">
+      <span className="flex items-center gap-1" title="Estimated time to the marker">
+        <Timer aria-hidden className="size-3.5" />
+        {trend.targetPercent}% in {formatDuration(trend.etaMicros)}
+      </span>
+    </div>
+  );
+}
+
+function StrengthBreakdown({
+  trend,
+  breakdown,
+  enemyCount,
+}: {
+  trend: Trend;
+  breakdown: FalloffBreakdown | null;
+  enemyCount: number;
+}) {
   const delta = formatChange(trend.deltaLookback);
-  const expected = formatChange(expectedRate);
-  const hasEta = trend.targetPercent !== null && trend.etaMicros !== null;
-  if (!delta && !expected && !hasEta) return null;
   const lookback = `Change in the last ${STRENGTH_TREND.lookbackMinutes} min`;
-  const formulaTitle = 'Expected change per hour from the unofficial formula (estimate)';
+  // Only defined once a live rate exists, so the difference is meaningful.
+  const other = breakdown && trend.ratePerHour !== null ? trend.ratePerHour - breakdown.total : null;
 
   return (
-    <div className="flex flex-wrap justify-between gap-2 font-mono text-xs text-muted-foreground">
-      {delta && (
-        <span className="flex items-center gap-1" title={lookback}>
-          <History aria-hidden className="size-3.5" />
-          <span className="sr-only">{lookback}:</span>
-          {delta}
+    <details className="group border-t pt-2">
+      <summary className="flex cursor-pointer list-none items-center justify-between rounded py-1 text-xs text-muted-foreground hover:text-foreground [&::-webkit-details-marker]:hidden">
+        <span className="flex items-center gap-1">
+          <ChevronRight aria-hidden className="size-3.5 transition-transform group-open:rotate-90" />
+          Strength breakdown
         </span>
-      )}
-      {expected && (
-        <span className="flex items-center gap-1" title={formulaTitle}>
-          <Calculator aria-hidden className="size-3.5" />
-          <span className="sr-only">{formulaTitle}:</span>
-          {expected}/h
+        <span className="flex gap-3 font-mono tabular-nums">
+          {delta && (
+            <span className="flex items-center gap-1" title={lookback}>
+              <History aria-hidden className="size-3.5" />
+              <span className="sr-only">{lookback}:</span>
+              {delta}
+            </span>
+          )}
+          {breakdown && (
+            <span className="flex items-center gap-1" title={EXPECTED_TITLE}>
+              <Calculator aria-hidden className="size-3.5" />
+              <span className="sr-only">{EXPECTED_TITLE}:</span>
+              {formatSigned(breakdown.total)}/h
+            </span>
+          )}
         </span>
+      </summary>
+      {breakdown ? (
+        <dl className="mt-1 grid grid-cols-[1fr_auto] gap-x-3 gap-y-1 font-mono text-xs tabular-nums">
+          <dt title="Gained by the castle itself each hour">Baseline</dt>
+          <dd>{formatSigned(breakdown.baseline, 2)}</dd>
+          <dt title="Gained for each commander more than an adjacent enemy castle has">Commanders</dt>
+          <dd>{formatSigned(breakdown.commanders, 2)}</dd>
+          <dt title="Lost to each adjacent enemy castle">Sieging ({enemyCount} adjacent)</dt>
+          <dd>{formatSigned(breakdown.sieges, 2)}</dd>
+          {other !== null && (
+            <>
+              <dt title="Likely comes from capturing adjacent maps">Other sources</dt>
+              <dd>{formatSigned(other, 2)}</dd>
+            </>
+          )}
+        </dl>
+      ) : (
+        <p className="mt-1 text-xs text-muted-foreground">Unowned castles have no formula.</p>
       )}
-      {hasEta && (
-        <span className="ml-auto flex items-center gap-1" title="Estimated time to the marker">
-          <Timer aria-hidden className="size-3.5" />
-          {trend.targetPercent}% in {formatDuration(trend.etaMicros!)}
-        </span>
-      )}
-    </div>
+    </details>
   );
 }

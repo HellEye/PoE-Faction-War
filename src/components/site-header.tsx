@@ -7,12 +7,12 @@ import { LEAGUE } from '../lib/league';
 
 type Page = 'map' | 'castles' | 'factions' | 'activity' | 'settings';
 
-const LINKS: { page: Page; to: '/' | '/castles' | '/factions' | '/activity' | '/settings'; label: string }[] = [
-  { page: 'map', to: '/', label: 'Map' },
-  { page: 'castles', to: '/castles', label: 'Castles' },
-  { page: 'factions', to: '/factions', label: 'Factions' },
-  { page: 'activity', to: '/activity', label: 'Activity' },
-  { page: 'settings', to: '/settings', label: 'Settings' },
+const LINKS: { page: Page; to: '/' | '/castles' | '/factions' | '/activity' | '/settings'; label: string; description: string }[] = [
+  { page: 'map', to: '/', label: 'Map', description: 'Castles on the map' },
+  { page: 'castles', to: '/castles', label: 'Castles', description: 'Table of every castle' },
+  { page: 'factions', to: '/factions', label: 'Factions', description: 'Faction strength and frontlines' },
+  { page: 'activity', to: '/activity', label: 'Activity', description: 'Recent ownership changes' },
+  { page: 'settings', to: '/settings', label: 'Settings', description: 'Map display options and your faction' },
 ];
 
 export function SiteHeader({ current, className = 'mb-6' }: { current: Page; className?: string }) {
@@ -26,6 +26,7 @@ export function SiteHeader({ current, className = 'mb-6' }: { current: Page; cla
             <Link
               key={link.page}
               to={link.to}
+              title={link.description}
               className={link.page === current ? 'font-medium' : 'text-muted-foreground hover:text-foreground'}
             >
               {link.label}

@@ -16,7 +16,6 @@ import {
   type Bounds,
   type InfluenceRegion,
 } from './geometry';
-import { useMapStore } from './store';
 import { FactionStrengthCompact } from '../factions/faction-strength-compact';
 import { castlesForStrengthView, clampFraction, computeFactionStrength } from '../factions/faction-strength';
 import { useStrengthViewStore } from '../factions/strength-view-store';
@@ -43,13 +42,13 @@ function toAtlasSpace(blockX: number, blockY: number): { x: number; y: number } 
   return { x: x * cos + y * sin, y: -x * sin + y * cos };
 }
 
-export function CastleMapPage({ focusCastleId }: { focusCastleId: number | null }) {
+type CastleMapPageProps = {
+  selectedCastleId: number | null;
+  onSelectCastle: (id: number | null) => void;
+};
+
+export function CastleMapPage({ selectedCastleId, onSelectCastle }: CastleMapPageProps) {
   const { factions, castles, castleByIndex, stateByIndex, factionByName, samplesByIndex, ready } = useLeagueData();
-  const selectedIndex = useMapStore(s => s.selectedCastleId);
-  const selectCastle = useMapStore(s => s.selectCastle);
-  useEffect(() => {
-    if (focusCastleId !== null) selectCastle(focusCastleId);
-  }, [focusCastleId, selectCastle]);
 
   const landscape = useMemo(() => resolveLandscape(), []);
 
@@ -183,8 +182,8 @@ export function CastleMapPage({ focusCastleId }: { focusCastleId: number | null 
     [strengthRings, links, underAttackRings]
   );
 
-  const selectedCastle = selectedIndex !== null ? castleByIndex.get(selectedIndex) : undefined;
-  const selectedState = selectedIndex !== null ? stateByIndex.get(selectedIndex) : undefined;
+  const selectedCastle = selectedCastleId !== null ? castleByIndex.get(selectedCastleId) : undefined;
+  const selectedState = selectedCastleId !== null ? stateByIndex.get(selectedCastleId) : undefined;
   const frontlineOnly = useStrengthViewStore(s => s.frontlineOnly);
   const strengthOverview = useMemo(
     () => computeFactionStrength(castlesForStrengthView(castles, frontlineOnly), stateByIndex, factions),
@@ -194,8 +193,8 @@ export function CastleMapPage({ focusCastleId }: { focusCastleId: number | null 
   // Selecting a castle always shows its details. Closing the panel is left to the user until the next pick.
   const setPanelOpen = usePanelStore(s => s.setPanelOpen);
   useEffect(() => {
-    if (selectedIndex !== null) setPanelOpen('castle', true);
-  }, [selectedIndex, setPanelOpen]);
+    if (selectedCastleId !== null) setPanelOpen('castle', true);
+  }, [selectedCastleId, setPanelOpen]);
 
   const panels: FloatingPanel[] = [
     {
@@ -225,7 +224,14 @@ export function CastleMapPage({ focusCastleId }: { focusCastleId: number | null 
       id: 'targets',
       label: 'Frontline targets',
       icon: Target,
-      content: <FrontlineTargetsPanel castles={castles} stateByIndex={stateByIndex} factionByName={factionByName} />,
+      content: (
+        <FrontlineTargetsPanel
+          castles={castles}
+          stateByIndex={stateByIndex}
+          samplesByIndex={samplesByIndex}
+          factionByName={factionByName}
+        />
+      ),
     },
     {
       id: 'key',
@@ -242,7 +248,7 @@ export function CastleMapPage({ focusCastleId }: { focusCastleId: number | null 
   ];
 
   return (
-    <main className="flex h-svh flex-col">
+    <main className="flex min-h-0 flex-1 flex-col">
       <div className="mx-auto w-full max-w-7xl px-6 pt-6">
         <SiteHeader current="map" className="mb-4" />
       </div>
@@ -260,10 +266,10 @@ export function CastleMapPage({ focusCastleId }: { focusCastleId: number | null 
               layers={layers}
               connections={connections}
               markers={markers}
-              selectedId={selectedIndex}
+              selectedId={selectedCastleId}
               displaySettings={displaySettings}
-              focusId={focusCastleId}
-              onSelect={selectCastle}
+              focusId={selectedCastleId}
+              onSelect={onSelectCastle}
             />
           </div>
           <FloatingPanels panels={panels} />

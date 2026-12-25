@@ -31,10 +31,15 @@ function RootComponent() {
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
         <HeadContent />
       </head>
-      <body className="min-h-screen bg-background text-foreground antialiased">
+      <body className="flex min-h-svh flex-col bg-background text-foreground antialiased">
         <AppProviders>
           <LeagueDataSync />
-          <Outlet />
+          <div className="flex min-h-0 flex-1 flex-col">
+            <Outlet />
+          </div>
+          <footer className="px-6 py-3 text-center text-xs text-muted-foreground">
+            Made using the official Path of Exile 2 Endgame Castles API. Not affiliated with or endorsed by Grinding Gear Games.
+          </footer>
         </AppProviders>
         <TanStackRouterDevtools position="bottom-right" />
         <Scripts />
