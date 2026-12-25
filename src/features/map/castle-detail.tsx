@@ -421,7 +421,7 @@ function StrengthBreakdown({
         <dl className="mt-1 grid grid-cols-[1fr_auto] gap-x-3 gap-y-1 font-mono text-xs tabular-nums">
           <dt title="Gained by the castle itself each hour">Baseline</dt>
           <dd>{formatSigned(breakdown.baseline, 2)}</dd>
-          <dt title="Gained for each commander more than an adjacent enemy castle has">Commanders</dt>
+          <dt title="Gained for each commander more than all adjacent enemy castles combined have">Commanders</dt>
           <dd>{formatSigned(breakdown.commanders, 2)}</dd>
           <dt title="Lost to each adjacent enemy castle">Sieging ({enemyCount} adjacent)</dt>
           <dd>{formatSigned(breakdown.sieges, 2)}</dd>

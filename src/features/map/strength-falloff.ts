@@ -6,7 +6,7 @@ export const FALLOFF_PER_HOUR = {
   self: 0.005,
   // Lost to each enemy castle beside it.
   perEnemy: 0.01,
-  // Gained for each commander more than an enemy castle has.
+  // Gained for each commander more than all adjacent enemy castles combined have.
   perCommanderAdvantage: 0.0005,
 } as const;
 
@@ -15,7 +15,7 @@ export type FalloffNeighbour = { commanders: number };
 export type FalloffBreakdown = {
   // Gained by the castle itself each hour.
   baseline: number;
-  // Gained from commander advantage over each enemy castle.
+  // Gained from commander advantage over all adjacent enemy castles combined.
   commanders: number;
   // Lost to enemy castles beside it (negative).
   sieges: number;
@@ -23,12 +23,10 @@ export type FalloffBreakdown = {
 };
 
 export function expectedHourlyBreakdown(commanders: number, enemies: readonly FalloffNeighbour[]): FalloffBreakdown {
-  let commanderRate = 0;
-  let siegeRate = 0;
-  for (const enemy of enemies) {
-    siegeRate -= FALLOFF_PER_HOUR.perEnemy;
-    commanderRate += FALLOFF_PER_HOUR.perCommanderAdvantage * Math.max(0, commanders - enemy.commanders);
-  }
+  const enemyCommanders = enemies.reduce((sum, enemy) => sum + enemy.commanders, 0);
+  const commanderRate =
+    enemies.length > 0 ? FALLOFF_PER_HOUR.perCommanderAdvantage * Math.max(0, commanders - enemyCommanders) : 0;
+  const siegeRate = -FALLOFF_PER_HOUR.perEnemy * enemies.length;
   const baseline = FALLOFF_PER_HOUR.self;
   return { baseline, commanders: commanderRate, sieges: siegeRate, total: baseline + commanderRate + siegeRate };
 }
